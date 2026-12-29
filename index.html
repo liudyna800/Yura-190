@@ -55,17 +55,27 @@ aside{width:242px;background:linear-gradient(145deg,#111f30ed,#08111ae8);border:
 #note:empty{display:none}
 @media(pointer:coarse),(max-width:820px){aside{width:215px;transform:scale(.62);bottom:76px}#speed{font-size:46px}nav{gap:4px;max-width:65%}nav button{font-size:11px;padding:7px 8px;min-width:28px}#weatherTag{font-size:9px}}
 @media(orientation:portrait){nav{max-width:58%}#panel h2{font-size:17px}#panel{max-height:64%}#weatherMenu button{font-size:11px}}
-#qWeak.sel,#weakQuick.on{background:#167550;border-color:#76d5aa;color:white}#qWeak{font-weight:800}#qualityMenu{gap:5px}#qualityMenu button{padding:9px 3px}#qWeak{flex:1.55!important}</style>
+#qWeak.sel,#weakQuick.on{background:#167550;border-color:#76d5aa;color:white}#qWeak{font-weight:800}#qualityMenu{gap:5px}#qualityMenu button{padding:9px 3px}#qWeak{flex:1.55!important}
+#runningGear{margin-top:7px;border-top:1px solid #ffffff20;padding-top:6px;color:#c2d5df;font-size:10px;font-weight:500;line-height:1.35}
+#gearSummary{display:flex;justify-content:space-between;gap:6px;font-weight:700}
+#axleRows{display:grid;gap:2px;margin-top:3px}
+.axleRow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px;align-items:center;font-variant-numeric:tabular-nums}
+.axleRow span{margin:0;font:inherit;white-space:nowrap}.axleRow span:not(:first-child){text-align:right}
+#gearLegend{font-size:9px;color:#a6bac9;margin-top:3px}
+#panel #surfaceMenu{display:flex;gap:5px;margin:6px 0}#surfaceMenu button{flex:1;background:#ffffff0b}
+#panel #surfaceMenu button.sel{background:#ff63221c;border-color:#ff6b34}
+@media(max-height:460px){#runningGear{font-size:9px}#gearLegend{font-size:8px}#axleRows{gap:0}#runningGear{padding-top:2px;margin-top:3px}}
+</style>
 <header><strong>РАЗЛОМ</strong><small id="city"></small><button id="garage">Меню</button><canvas id="map" width="300" height="300"></canvas><div id="timing"></div><div id="weatherTag"></div></header>
 <nav><button id="sound">Звук</button> <button id="slow">¼×</button> <button id="cam">◉</button> <button id="reset">↻</button> <button id="pause">Ⅱ</button><button id="weakQuick" title="Режим слабого устройства">⚡ Эко+</button></nav>
-<aside><em id="gear">N</em><b id="speed">0</b> км/ч<div id="bar"><div id="rpm"></div></div><label id="health"></label><em style="float:right" id="rev"></em><div id="telemetry"><label id="distance">0.00 км</label><label id="maxspeed">Макс. 0 км/ч</label></div><div id="damageGrid"><div><i id="dFront"></i>ПЕРЕД</div><div><i id="dRear"></i>ЗАД</div><div><i id="dLeft"></i>ЛЕВО</div><div><i id="dRight"></i>ПРАВО</div></div><div id="impactInfo"></div><div id="crushInfo" style="font-size:10px;color:#b9dbe5;margin-top:3px"></div></aside>
+<aside><em id="gear">N</em><b id="speed">0</b> км/ч<div id="bar"><div id="rpm"></div></div><label id="health"></label><em style="float:right" id="rev"></em><div id="telemetry"><label id="distance">0.00 км</label><label id="maxspeed">Макс. 0 км/ч</label></div><div id="damageGrid"><div><i id="dFront"></i>ПЕРЕД</div><div><i id="dRear"></i>ЗАД</div><div><i id="dLeft"></i>ЛЕВО</div><div><i id="dRight"></i>ПРАВО</div></div><div id="impactInfo"></div><div id="crushInfo" style="font-size:10px;color:#b9dbe5;margin-top:3px"></div><div id="runningGear"><div id="gearSummary"><span id="surfaceInfo"></span><span id="frameInfo"></span></div><div id="axleRows"></div><div id="gearLegend">Мост · Л / П: колесо / остаток шины (%)</div></div></aside>
 <footer><em>WASD / ↑↓←→</em> Езда　<em>Пробел</em> Ручник　<em>C</em> Камера　<em>R</em> Сброс　<em>G</em> Меню</footer>
 <div class="pad" style="left:2%"><button data-k="KeyA">◀</button><button data-k="KeyD">▶</button></div><div class="pad" style="right:2%"><button data-k="Space">Ⓗ</button><button data-k="KeyS">▼</button><button style="background:#ef5222" data-k="KeyW">▲</button></div><div id="note"></div>
 <section id="panel" hidden><button id="close" aria-label="Закрыть">✕</button><strong>РАЗЛОМ 18</strong><small>HEAVY TRANSPORT</small>
 <article id="tabs"><button id="carsTab">Машины · 24</button><button id="mapsTab">Карты · 12</button></article>
 <h2 id="selected"></h2><div id="stats"></div><article id="choices"></article>
 <article id="pages"><button id="prev">‹</button><label id="page"></label><button id="next">›</button></article>
-<article id="maps"></article><article id="density"></article><article id="dummyMenu"><button id="dummyYes">Манекены: вкл.</button><button id="dummyNo">Манекены: выкл.</button></article><article id="qualityMenu"><button id="qWeak">Слабое устройство</button><button id="qLow">Эконом</button><button id="qHigh">HD</button></article><article id="weatherMenu"><button data-weather="0">☀ День</button><button data-weather="1">☾ Ночь</button><button data-weather="2">☂ Дождь</button></article><div id="tip"></div><button id="go">На старт →</button></section>
+<article id="maps"></article><article id="density"></article><article id="dummyMenu"><button id="dummyYes">Манекены: вкл.</button><button id="dummyNo">Манекены: выкл.</button></article><article id="qualityMenu"><button id="qWeak">Слабое устройство</button><button id="qLow">Эконом</button><button id="qHigh">HD</button></article><article id="weatherMenu"><button data-weather="0">☀ День</button><button data-weather="1">☾ Ночь</button><button data-weather="2">☂ Дождь</button></article><article id="surfaceMenu" aria-label="Сцепление дороги"><button data-surface="auto">Дорога: авто</button><button data-surface="slippery">Скользкая</button><button data-surface="ice">Гололёд</button></article><div id="tip"></div><button id="go">На старт →</button></section>
 <div id="intro"><div id="hero"></div><label id="sub"></label></div>
 <script>/*The MIT License
 
@@ -816,6 +826,52 @@ function thump(f){if(!ctx)return;let n=ctx.createBufferSource(),v=ctx.createGain
 let keys={},x,y,z,v,u,vy,a,yaw,pitch,roll,damage,air,shake,follow,notice,steer,bob,spring,gear,rpm,spin,slip,gas,mode=0,slow=false,paused=false,marks=[],dust=[]
 function clearInput(){keys={};}
 let weather=0,trip=0,peak=0,impactPeak=0,impactCount=0,zones=[0,0,0,0],smokeClock=0,frameClock=0,lastSkidAt=-1;
+// Running gear: tyre tread (0 worn, 1 new), axle/frame damage (0 healthy, 1 destroyed).
+let surfaceMode='auto',frameDamage=0,displayGrip=null,runningGearMarkup='';
+const axleDamage=new Map();
+function roadGrip(){
+ let grip=(weather===2?.79:1)*(level===4?.22:level===8?.77:1)*(off?(model===2||model===5?.77:.52):1);
+ return Math.min(grip,surfaceMode==='ice'?.22:surfaceMode==='slippery'?.58:1);
+}
+function wheelTread(w){return 1-clamp(w.tireWear||0,0,1);}
+function wheelCondition(w){return w.p.visible?1-clamp((w.harm||0),0,1):0;}
+function axleCondition(z){return 1-clamp(axleDamage.get(z)||0,0,1);}
+function wearTyre(w,speed,lateral,braking=0,t=0){
+ if(!w.p.visible||speed<.4||t<=0)return;
+ // Rolling distance, side slip, and wheel lock contribute independently.
+ const rate=speed*.000018+Math.min(35,abs(lateral))*.00062+Math.min(45,speed)*clamp(braking,0,1)*.00022;
+ w.tireWear=clamp((w.tireWear||0)+rate*t,0,1);
+}
+function hurtAxles(forces){
+ for(let [z,force] of forces)if(force>5)axleDamage.set(z,clamp((axleDamage.get(z)||0)+(force-5)/43,0,1));
+}
+function gearFactors(front){
+ let count=0,tread=0,axle=0;
+ for(let w of wheels){if(w.trailer||(w.steering??w.z<0)!==front)continue;count++;tread+=wheelTread(w);axle+=axleCondition(w.z);}
+ return count?(.48+.52*tread/count)*(.16+.84*axle/count):1;
+}
+function resetRunningGear(){
+ axleDamage.clear();frameDamage=0;displayGrip=null;for(let w of wheels)w.tireWear=0;
+}
+function updateRunningGearHud(){
+ const grip=displayGrip??roadGrip(),pct=v=>Math.round(clamp(v,0,1)*100),color=v=>v>.7?'#68d7a7':v>.35?'#ffc366':'#ff7162';
+ const summary=$('surfaceInfo'),frame=$('frameInfo');
+ summary.textContent='Дорога '+pct(grip)+'%';summary.style.color=color(grip);
+ const frameHealth=1-frameDamage;frame.textContent='Рама '+pct(frameHealth)+'%';frame.style.color=color(frameHealth);
+ let grouped=new Map();
+ for(let w of wheels){if(!grouped.has(w.z))grouped.set(w.z,[]);grouped.get(w.z).push(w);}
+ let list=[...grouped].sort((a,b)=>a[0]-b[0]),html='';
+ for(let i=0;i<list.length;i++){
+  const [z,ws]=list[i],health=axleCondition(z),label=ws[0].trailer?'Приц. '+(i-2):i===0?'Перед.':list.length===2?'Зад.':'Вед. '+i;
+  const cell=side=>{const w=ws.find(w=>w.s===side);if(!w)return '<span>—</span>';let c=wheelCondition(w),tr=wheelTread(w);return '<span style="color:'+color(Math.min(c,tr))+'">'+pct(c)+'/'+pct(tr)+'</span>';};
+  html+='<div class="axleRow"><span style="color:'+color(health)+'">'+label+' '+pct(health)+'%</span>'+cell(-1)+cell(1)+'</div>';
+ }
+ if(html!==runningGearMarkup){$('axleRows').innerHTML=html;runningGearMarkup=html;}
+}
+for(let b of document.querySelectorAll('[data-surface]')){
+ b.classList.toggle('sel',b.dataset.surface===surfaceMode);b.setAttribute('aria-pressed',String(b.dataset.surface===surfaceMode));
+ b.onclick=()=>{surfaceMode=b.dataset.surface;document.querySelectorAll('[data-surface]').forEach(x=>{x.classList.toggle('sel',x===b);x.setAttribute('aria-pressed',String(x===b));});draw();};
+}
 const ambient=S.children.find(o=>o.isHemisphereLight);
 const weatherSky=sky.material;weatherSky.uniforms.tint={value:new T.Color(1,1,1)};weatherSky.uniforms.cloudCover={value:.42};weatherSky.fragmentShader=`
 varying vec3 v;uniform vec3 tint;uniform float cloudCover;
@@ -853,7 +909,7 @@ $('qWeak').onclick=()=>setPerformance('weak');$('qLow').onclick=()=>setPerforman
 
 function weatherFrame(dt){if(weather!==2)return;for(let i=0;i<(weakMode?150:rainDrops.length);i++){let p=rainDrops[i];p[1]-=dt*15;if(p[1]<0)p[1]+=22;let j=i*6;rainArray.set([C.position.x+p[0],p[1],C.position.z+p[2],C.position.x+p[0]+.09,p[1]+.65,C.position.z+p[2]+.12],j);}rainGeo.attributes.position.needsUpdate=true;}
 function reset(){
- clearReplay();clearInput();trip=peak=impactPeak=impactCount=smokeClock=0;zones.fill(0);lastSkidAt=-1;
+ clearReplay();clearInput();trip=peak=impactPeak=impactCount=smokeClock=0;zones.fill(0);lastSkidAt=-1;resetRunningGear();
 
  cleanCrash(); lap=1;elapsed=nearest=0;gate=1;started=off=false
  upright()
@@ -873,6 +929,7 @@ function hit(speed,nx,nz,offset=0){
  if(speed>7)crashMark=simClock;
  let f=min(1,speed/28);impactPeak=max(impactPeak,speed*3.6);impactCount++;shake=.38*f;damage=min(100,damage+speed*1.52);thump(f)
  let sx=-nx*cos(a)-nz*sin(a),sz=nx*sin(a)-nz*cos(a)
+ frameDamage=clamp(frameDamage+max(0,speed-5)/75,0,1);
  zones[0]=min(100,zones[0]+max(0,-sz)*speed*2.8);zones[1]=min(100,zones[1]+max(0,sz)*speed*2.8);zones[2]=min(100,zones[2]+max(0,-sx)*speed*2.8);zones[3]=min(100,zones[3]+max(0,sx)*speed*2.8);
  impact(speed,nx,nz,sx,sz,offset);if(splitDone)return;yaw+=sx*sign(v)*f*1.4+offset*f*.55
  if(speed>12)shatter();
@@ -896,7 +953,7 @@ function step(t){
  rpm=mix(rpm,engineGone?0:clamp(vel*ratio[gear]+(gas&&!brake?(spec.heavy?320:800):0),spec.heavy?650:850,spec.heavy?2600:7300),t*11)
  let accel=0
  if(!air){
- let mass=spec.mass,L=spec.wheelbase?spec.wheelbase/2:1.46*spec.length,mu=1.16*spec.grip*(weather===2?.79:1)*(level===4?.22:level===8?.77:1)*(off?(model===2||model===5?.77:.52):1)
+ let mass=spec.mass,L=spec.wheelbase?spec.wheelbase/2:1.46*spec.length,mu=1.16*spec.grip*roadGrip()
  let drive=engineGone||damage>=100||shift?0:gas*min(gas<0?(spec.heavy?2.1:4.7):spec.heavy?3.7:9.5,1000*spec.kw/(mass*max(vel,6)))*(1-damage*.006)
  let load=clamp(.52-lastAccel*spec.height*.54/(19.62*L),.29,.75)
  let frontMax=9.81*mu*load,rearMax=9.81*mu*(1-load)
@@ -907,8 +964,8 @@ function step(t){
  if(w.steering??w.z<0)lostFront+=wear;else lostRear+=wear
  pull+=w.s*wear
  }
- if(spec.heavy){lostRear*=min(1,2/max(2,wheels.filter(w=>!w.steering).length));pull*=.5;}frontMax*=1-.47*lostFront;rearMax*=1-.47*lostRear
- drive*=max(0,1-spec.split*lostFront*.5-(1-spec.split)*lostRear*.5)
+ if(spec.heavy){lostRear*=min(1,2/max(2,wheels.filter(w=>!w.steering).length));pull*=.5;}frontMax*=max(0,1-.47*lostFront)*gearFactors(true);rearMax*=max(0,1-.47*lostRear)*gearFactors(false)
+ drive*=max(0,1-spec.split*lostFront*.5-(1-spec.split)*lostRear*.5)*(1-.32*frameDamage)
  yaw+=pull*clamp(v/9,-1,1)*t*.67
  let df=brake?-sign(v)*frontMax*.94:drive*spec.split
  let dr=brake?-sign(v)*rearMax*.94:drive*(1-spec.split)
@@ -923,15 +980,17 @@ function step(t){
  let front=tire(steer*v-u-L*yaw,frontMax,df),rear=tire(L*yaw-u,rearMax,dr)
  accel=df+dr-.46*spec.height*v*vel/mass-sign(v)*(.16+(gas?0:.46)+(damage>=100?3:0))-front*sin(steer)
  accel-=sign(v)*min(vel*6,(lostFront+lostRear)*2.8)
+ if(spec.heavy==='truck'&&trailerAttached){let loss=0,count=0;for(let w of wheels)if(w.trailer){loss+=(1-wheelTread(w))*.2+(1-wheelCondition(w))*.4+(1-axleCondition(w.z))*.4;count++;}if(count)accel-=sign(v)*min(vel*2,loss/count*1.25);}
   lastAccel=mix(lastAccel,accel,t*9)
  let old=v
  yaw+=((front*cos(steer)-rear)*.82/(spec.heavy?spec.wheelbase/2.92:spec.length)-yaw*(vel<2?5:hand?.27:1.05))*t
  u+=(front*cos(steer)+rear-v*yaw)*t;v+=(accel+u*yaw)*t
- if(!hand&&damage<75){let stability=(off||level===4?.65:1.65)*(1-damage/100);u*=Math.exp(-stability*t);}
+ if(!hand&&damage<75){let stability=(off||level===4?.65:1.65)*(1-damage/100)*Math.sqrt(roadGrip())*(1-.38*frameDamage);u*=Math.exp(-stability*t);}
  if(old*v<0&&(brake||!gas))v=0
  v=clamp(v,spec.heavy?-7:-16,spec.top||110)
  if(vel<.3&&!gas&&abs(u)<.4){v=0;u*=.92}
  slip=abs(u-L*yaw)+(hand?vel*.55:0)
+ for(let w of wheels)if(!w.trailer){const front=w.steering??w.z<0;wearTyre(w,vel,front?steer*v-u-L*yaw:L*yaw-u,hand&&!front?1:brake?.22:0,t);}
  roll=mix(roll,clamp((front+rear)*.011*spec.height,-.14,.14),t*7)
 
 
@@ -1018,7 +1077,7 @@ if(!urban&&race!==!!w.race)continue
  if(level===11?(abs(x)>362||z>525||z< -1125):level===9?(abs(x)>115||z>245||z< -3035):urban?max(abs(x),abs(z))>366:race?(x< -235||x>1380||z< -1650||z>785):(abs(x)>101||abs(z)>154)){reset();return}
  y+=vy*t;vy-=9.81*t
  if(flipping)tumble(t,floor);else if(y<=floor+.012&&vy<=-dz*slope+.4){
- if(air>.32){message('Прыжок  '+Math.round(air*vel)+' м');shake=.1;spring=-min(3,abs(vy)*.22);thump(min(.8,abs(vy)*.04));if(vy< -9){damage=min(100,damage+abs(vy)*.8);crushFloor(abs(vy));}}
+ if(air>.32){message('Прыжок  '+Math.round(air*vel)+' м');shake=.1;spring=-min(3,abs(vy)*.22);thump(min(.8,abs(vy)*.04));if(vy< -9){damage=min(100,damage+abs(vy)*.8);frameDamage=clamp(frameDamage+(abs(vy)-9)/85,0,1);hurtAxles(new Map([...new Set(wheels.filter(w=>!w.trailer).map(w=>w.z))].map(z=>[z,abs(vy)*.67])));crushFloor(abs(vy));}}
  y=floor;vy=-dz*slope;air=0
  }else air+=t
  spring+=(-bob*170-spring*11)*t;bob=clamp(bob+spring*t,-.14,.15)
@@ -1082,6 +1141,7 @@ function draw(){
  $('speed').textContent=Math.round(hypot(v,u)*3.6);$('gear').textContent=v<-.1?'R':v>.1?'D'+gear:'N';$('rpm').style.width=rpm/(spec.heavy?26:73)+'%';$('rev').textContent=Math.round(rpm/10)*10+' об/мин';$('health').textContent='Кузов '+Math.round(100-damage)+'%'
  $('distance').textContent=(trip/1000).toFixed(2)+' км';$('maxspeed').textContent='Макс. '+Math.round(peak);
  ['dFront','dRear','dLeft','dRight'].forEach((id,i)=>{$(id).style.setProperty('--d',zones[i]<20?'#58c99a':zones[i]<55?'#ffbd55':'#f25745');});
+ updateRunningGearHud();
  $('impactInfo').textContent=impactCount?'Удары: '+impactCount+' · макс. '+Math.round(impactPeak)+' км/ч':'Повреждения: нет';$('crushInfo').textContent=!body.visible?'Кузов разорван':!engineAssembly.visible?'Двигатель сорван · нет тяги':'Смятие: '+Math.round(crushDepth*100)+' см';
  if(ctx){
  let time=ctx.currentTime
@@ -1426,7 +1486,9 @@ function dentTrailer(force,nx,nz,contact){if(force<3)return;trailerDamage=min(10
  q.fromBufferAttribute(att,j).applyMatrix4(to);q.x=clamp(q.x-ax*f+az*f*ripple,-1.48,1.48);q.z=clamp(q.z-az*f-ax*f*ripple,-.3,3.2);q.y=clamp(q.y+f*(ripple-.18),.13,1.95);q.applyMatrix4(back);att.setXYZ(j,q.x,q.y,q.z);}
  att.needsUpdate=true;m.geometry.computeVertexNormals();m.geometry.computeBoundingSphere();}
  trailerRig.updateWorldMatrix(true,true);
- for(let w of truckWheels)if(w.trailer&&w.p.visible){let k=force*max(0,w.s*ax*.8+max(0,az)*.7);w.harm+=max(0,k-8)/25;if(w.harm>1.3||k>29)release(w.p,'wheel',nx,nz,force,w.s,trailerVX,trailerVZ);}
+ const trailerForces=new Map();
+ for(let w of truckWheels)if(w.trailer&&w.p.visible){let k=force*max(0,w.s*ax*.8+max(0,az)*.7);trailerForces.set(w.z,max(trailerForces.get(w.z)||0,k));w.harm+=max(0,k-8)/25;if(w.harm>1.3||k>29)release(w.p,'wheel',nx,nz,force,w.s,trailerVX,trailerVZ);}
+ hurtAxles(trailerForces);
  for(let d of panels)if(isInside(d.p,trailerPivot)&&d.p.visible&&force*(max(0,az)+abs(ax)*.3)>18)release(d.p,'bumper',nx,nz,force,0,trailerVX,trailerVZ);
  if(trailerAttached&&force>22)detachTrailer(force,nx,nz);shake=max(shake,.18);if(trailerAttached)message('Удар полуприцепа');else message('Полуприцеп повреждён · сцепка разорвана');
 }
@@ -1441,7 +1503,7 @@ function tickTrailer(t){if(spec.heavy!=='truck'||!trailerRig.visible)return;let 
  let shape=trailerShape();for(let w of boundaries()){if(!urban&&race!==!!w.race||p.y>w.h||abs(shape.x-w.x)>w.w/2+7||abs(shape.z-w.z)>w.d/2+7)continue;let c=ukContact(shape,{x:w.x,z:w.z,w:w.w/2,l:w.d/2,rot:0});if(c){resolve(c,null);shape=trailerShape();}}
  let list=level===9?highwayTraffic:level===11?ukFleet:urban?fleet:[];
  for(let o of list){if(!o.p.visible||p.y>(o.h||1.7))continue;let q=o.p.position;if(abs(shape.x-q.x)>15||abs(shape.z-q.z)>15)continue;let c=ukContact(shape,{x:q.x,z:q.z,w:o.w||.95,l:o.l||2.19,rot:o.p.rotation.y});if(c){resolve(c,o);shape=trailerShape();}}
- for(let w of truckWheels)if(w.trailer){w.p.position.set(wheelX(w)-w.s*min(.24,w.harm*.12),spec.r-min(.13,w.harm*.08),(w.z+.61)*spec.length);w.p.rotation.z=w.harm*w.s*.25;if(w.p.visible)w.rotor.rotation.x-=(trailerVX*sin(trailerHeading)-trailerVZ*cos(trailerHeading))*t/spec.r;}
+ for(let w of truckWheels)if(w.trailer){w.p.position.set(wheelX(w)-w.s*min(.24,w.harm*.12),spec.r-min(.13,w.harm*.08),(w.z+.61)*spec.length);w.p.rotation.z=w.harm*w.s*.25;if(w.p.visible){w.rotor.rotation.x-=(trailerVX*sin(trailerHeading)-trailerVZ*cos(trailerHeading))*t/spec.r;if(p.y<.2)wearTyre(w,hypot(trailerVX,trailerVZ),trailerVX*cos(trailerHeading)+trailerVZ*sin(trailerHeading),0,t);}}
 }
 function heavyVariant(){return spec.heavy==='bus'?2:spec.heavy==='truck'?3:model===21?1:0;}
 function wheelX(w){return w.s*.956*(spec.width||1);}
@@ -1674,7 +1736,7 @@ function attachWheelToHalf(wheel,chunk){wheel.updateWorldMatrix(true,true);chunk
 function launchHalf(chunk,side,speed,nx,nz,baseX,baseZ){let forward=new V(0,0,side).applyQuaternion(chunk.quaternion),kick=clamp(speed*.12,3,9);let d={p:chunk,kind:'half',halfScale:[chunk.scale.x,chunk.scale.y,chunk.scale.z],vel:new V(baseX*.36+forward.x*kick+nx*1.1,1.5+speed*.04,baseZ*.36+forward.z*kick+nz*1.1),omega:new V(side*1.8,side*1.7,side*.65),age:0,rest:false,r:.6};flying.push(d);return d;}
 function ejectEngine(speed,nx,nz){if(engineGone||!engineAssembly.visible)return;engineGone=true;release(engineAssembly,'engine',nx,nz,speed,0,sin(a)*v,-cos(a)*v);}
 function splitPlayer(speed,nx,nz,offset){
- if(splitDone)return;if(spec.heavy==='truck'&&trailerAttached)detachTrailer(speed,nx,nz);splitDone=true;damage=100;deformTime=0;crashMark=simClock;car.updateWorldMatrix(true,true);ejectEngine(speed,nx,nz);
+ if(splitDone)return;if(spec.heavy==='truck'&&trailerAttached)detachTrailer(speed,nx,nz);splitDone=true;damage=100;frameDamage=1;for(let w of wheels)if(!w.trailer)axleDamage.set(w.z,1);deformTime=0;crashMark=simClock;car.updateWorldMatrix(true,true);ejectEngine(speed,nx,nz);
  for(let d of dummyRigs)if(d.root.visible)release(d.root,'dummy',nx,nz,speed,d.side,sin(a)*v,-cos(a)*v);
  let cut=clamp(offset*.12,-.28,.28);
  for(let side of [-1,1]){let chunk=makeFractureHalf(body,pieces,side,cut,new V(0,.60,cut+side*.97));for(let w of wheels)if(!w.trailer&&w.p.visible&&sign(w.z-cut)===side)attachWheelToHalf(w.p,chunk);let d=launchHalf(chunk,side,speed,nx,nz,sin(a)*v+cos(a)*u,-cos(a)*v+sin(a)*u);if(side===1)splitFocus=d;}
@@ -1754,13 +1816,16 @@ function impact(speed,nx,nz,ax,az,offset){
  dentBody(ax,0,az,f,localOffset);let folded=buckle(speed,ax,az,localOffset);if(folded){skinLattice();if(speed>31)shatter();}shower(nx,nz,speed)
  car.updateMatrixWorld(true)
  let vx=sin(a)*v+cos(a)*u,vz=-cos(a)*v+sin(a)*u
+ const impactForces=new Map();
  for(let w of wheels){
  if(w.trailer||!w.p.visible)continue
  let proximity=max(0,w.s*ax*.85+sign(w.z)*az*.86)*(1+clamp(offset*(w.s*az-sign(w.z)*ax)*.21,-.35,.35))
  let k=proximity*speed
+ impactForces.set(w.z,max(impactForces.get(w.z)||0,k));
  w.harm+=max(0,k-7)/23
  if(w.harm>1.0||(speed>28&&proximity>.57)||(folded&&speed>34&&proximity>.35))release(w.p,'wheel',nx,nz,speed,w.s,vx,vz)
  }
+ hurtAxles(impactForces);
  for(let d of panels){
  if(!visibleUnder(d.p,body))continue;
  if(d.kind==='bumper'&&d.variant!==heavyVariant())continue;
@@ -1902,18 +1967,18 @@ function capture(force=false){if(!force&&simClock-lastCapture<(weakMode?.14:.075
  if(o.skin&&o.skinRev>0){if(!o.replayCache||o.replayCache.rev!==o.skinRev)o.replayCache={rev:o.skinRev,arrays:o.skin.map(p=>p.att.array.slice())};aiSkins.push([o,o.replayCache.arrays]);}
  }
 
- history.push({time:simClock,skin:skinVersion,trailerSkin:trailerReplayVersion,objects:objects.map(o=>[o,o.position.clone(),o.quaternion.clone(),o.visible]),aiSkins,fragments:flying.map(d=>[d.p,d.p.position.clone(),d.p.quaternion.clone(),d.p.visible]),state:[x,y,z,a,v,u,pitch,follow,damage,rpm,gear,shake],telemetry:[trip,peak,impactPeak,impactCount,crushDepth,...zones]});
+ history.push({time:simClock,skin:skinVersion,trailerSkin:trailerReplayVersion,objects:objects.map(o=>[o,o.position.clone(),o.quaternion.clone(),o.visible]),aiSkins,fragments:flying.map(d=>[d.p,d.p.position.clone(),d.p.quaternion.clone(),d.p.visible]),state:[x,y,z,a,v,u,pitch,follow,damage,rpm,gear,shake],telemetry:[trip,peak,impactPeak,impactCount,crushDepth,...zones],runningGear:{frame:frameDamage,grip:roadGrip(),axles:[...axleDamage],wheels:wheels.map(w=>[w.tireWear||0,w.harm||0])}});
  while(history.length>(weakMode?82:150))history.shift();}
 function applyFrame(f){if(replay.trailerSkin!==f.trailerSkin){replay.trailerSkin=f.trailerSkin;trailerPieces.forEach((p,i)=>{p.att.array.set(f.trailerSkin[i]);p.att.needsUpdate=true;p.m.geometry.computeVertexNormals();p.m.geometry.computeBoundingSphere();});}let aiMap=new Map(f.aiSkins),trafficList=level===11?ukFleet:level===9?highwayTraffic:urban?fleet:[];
  for(let o of trafficList){if(!o.skin)continue;let frameSkin=aiMap.get(o)||null;if(replay.aiVersions.get(o)===frameSkin)continue;replay.aiVersions.set(o,frameSkin);if(!frameSkin)restore(o.skin);else o.skin.forEach((p,i)=>{p.att.array.set(frameSkin[i]);p.att.needsUpdate=true;p.m.geometry.computeVertexNormals();p.m.geometry.computeBoundingSphere();});}
- for(let o of replay.fragmentObjects||[])o.visible=false;for(let [o,p,q,vis] of f.fragments){o.position.copy(p);o.quaternion.copy(q);o.visible=vis;}[x,y,z,a,v,u,pitch,follow,damage,rpm,gear,shake]=f.state;[trip,peak,impactPeak,impactCount,crushDepth,...zones]=f.telemetry;for(let [o,p,q,vis] of f.objects){o.position.copy(p);o.quaternion.copy(q);o.visible=vis;}if(replay.skin!==f.skin){replay.skin=f.skin;pieces.forEach((p,i)=>{p.att.array.set(f.skin[i]);p.att.needsUpdate=true;p.m.geometry.computeVertexNormals();p.m.geometry.computeBoundingSphere();});}}
+ for(let o of replay.fragmentObjects||[])o.visible=false;for(let [o,p,q,vis] of f.fragments){o.position.copy(p);o.quaternion.copy(q);o.visible=vis;}[x,y,z,a,v,u,pitch,follow,damage,rpm,gear,shake]=f.state;[trip,peak,impactPeak,impactCount,crushDepth,...zones]=f.telemetry;frameDamage=f.runningGear.frame;displayGrip=f.runningGear.grip;axleDamage.clear();for(let [z,d] of f.runningGear.axles)axleDamage.set(z,d);wheels.forEach((w,i)=>{[w.tireWear,w.harm]=f.runningGear.wheels[i];});for(let [o,p,q,vis] of f.objects){o.position.copy(p);o.quaternion.copy(q);o.visible=vis;}if(replay.skin!==f.skin){replay.skin=f.skin;pieces.forEach((p,i)=>{p.att.array.set(f.skin[i]);p.att.needsUpdate=true;p.m.geometry.computeVertexNormals();p.m.geometry.computeBoundingSphere();});}}
 let replayButton=document.createElement('button');replayButton.textContent='Повтор';replayButton.id='replay';replayButton.title='Повтор аварии 0.25x (V)';document.querySelector('nav').append(replayButton);
 function applyInterpolated(before,after,clock){
  applyFrame(before);if(before===after)return;let k=clamp((clock-before.time)/(after.time-before.time),0,1);
  for(let i=0;i<before.objects.length;i++){let [o,p,q]=before.objects[i],next=after.objects[i];if(next&&next[0]===o){o.position.copy(p).lerp(next[1],k);o.quaternion.copy(q).slerp(next[2],k);}}
  let vals=before.state.map((v,i)=>i===8||i===10?v:mix(v,after.state[i],k));[x,y,z,a,v,u,pitch,follow,damage,rpm,gear,shake]=vals;
 }
-function stopReplay(){if(!replay)return;applyFrame(replay.end);replay=null;clearInput();replayButton.textContent='Повтор';$('note').textContent=paused?'Пауза':'';}
+function stopReplay(){if(!replay)return;applyFrame(replay.end);replay=null;displayGrip=null;clearInput();replayButton.textContent='Повтор';$('note').textContent=paused?'Пауза':'';}
 replayButton.onclick=()=>{if(replay){stopReplay();return;}if(history.length<2){message('Сначала проедьте немного');return;}capture(true);let end=history[history.length-1],start=history.findIndex(f=>f.time>=crashMark-3);if(crashMark<simClock-9||start<0)start=0;replay={frames:history.slice(start),end,clock:history[start].time,skin:null,aiVersions:new Map(),fragmentObjects:new Set(history.slice(start).flatMap(f=>f.fragments.map(r=>r[0])))};replayButton.textContent='Стоп';keys={};};
 let oldKey=onkeydown;onkeydown=e=>{if(e.code==='KeyV'&&!menu&&!e.repeat){replayButton.click();return;}oldKey(e);};
 urban=false;race=false;level=11;density=2;model=21;tab=0;pageNo=2;configure();garage(true);try{let q=localStorage.getItem("razlom15-quality");if(q)setPerformance(q,false);}catch{}
