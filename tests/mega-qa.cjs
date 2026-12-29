@@ -85,7 +85,7 @@ check('mountain meshes are genuinely lazy and do not burden startup',()=>{
 });
 check('new map has real road geometry, nonflat terrain and valid pass route',()=>{
  const r=read(`(()=>{level=13;urban=race=false;model=21;configure();garage(false);let rt=passMissionRoute(),samples=[];for(let Z=400;Z>=-1800;Z-=25){let X=passRoadCenter(Z),Y=passRoadHeight(X,Z),A=passRoadHeading(Z);samples.push({X,Y,A,delta:streetSupportHeight(13,X,Z)-Y});}return {name:tracks[13][0],rt,samples,spawn:[x,y,z],roads:arenas[13].g.children.length}})()`);
- assert.equal(run('tracks.length'),14);assert.ok(r.name.length>3&&r.roads>1);
+ assert.equal(run('tracks.length'),15);assert.ok(r.name.length>3&&r.roads>1);
  assert.ok(r.rt.length>=4&&r.rt.every(p=>[p.x,p.y,p.z].every(Number.isFinite)));
  assert.ok(r.samples.every(p=>[p.X,p.Y,p.A,p.delta].every(Number.isFinite)&&Math.abs(p.delta)<.0001));
  assert.ok(Math.max(...r.samples.map(p=>p.Y))-Math.min(...r.samples.map(p=>p.Y))>8);

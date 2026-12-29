@@ -28,11 +28,11 @@ function configureMap(l,quality='hd',m=21,w=0){
 }
 const cityMaps=[0,11,12];
 check('startup and map roster remains intact',()=>{
- assert.equal(run('model'),21);assert.equal(run('cars.length'),24);assert.equal(run('tracks.length'),14);assert.equal(run('density'),1);return read('{maps:tracks.length,cars:cars.length,defaultMap:level}');
+ assert.equal(run('model'),21);assert.equal(run('cars.length'),24);assert.equal(run('tracks.length'),15);assert.equal(run('density'),1);return read('{maps:tracks.length,cars:cars.length,defaultMap:level}');
 });
-check('all 14 maps drive and render, both HD and Eco+',()=>{
+check('all 15 maps drive and render, both HD and Eco+',()=>{
  let metrics=[];
- for(let q of ['hd','weak'])for(let l=0;l<14;l++){
+ for(let q of ['hd','weak'])for(let l=0;l<15;l++){
   configureMap(l,q);
   assert.ok(run(`keys.KeyW=1;for(let i=0;i<60;i++)step(1/60);draw();[x,y,z,v,u,rpm,damage].every(Number.isFinite)&&R.stats.calls>0&&R.stats.triangles>0`),q+' level '+l);
   metrics.push({quality:q,map:l,...read('R.stats')});

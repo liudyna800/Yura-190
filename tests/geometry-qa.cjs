@@ -29,7 +29,7 @@ function configureMap(l,quality='hd',m=21,w=0){
 const MIN_TERRAIN=-.05;
 check('clear Eco+ no distant peach-white silhouettes',()=>{
  const stats=[];
- for(let q of ['hd','eco','weak'])for(let m=0;m<14;m++){
+ for(let q of ['hd','eco','weak'])for(let m=0;m<15;m++){
   configureMap(m,q);
   const v=read(`(()=>({near:C.near,far:C.far,fog:S.fog.density,color:S.fog.color.getHex(),visibilityAt100:Math.exp(-Math.pow(100*S.fog.density,2)),skyRadius:sky.geometry.parameters.radius*sky.scale.x}))()`);
   assert.ok(v.far>v.near&&v.near>0,'camera '+q+' '+m);
