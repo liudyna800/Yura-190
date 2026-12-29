@@ -1,7 +1,15 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Разлом 18 • Heavy Transport</title>
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>РАЗЛОМ • Автосимулятор</title>
 <style>
-*{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;overflow:hidden;background:#85b2cc;color:white;font:700 13px Arial}canvas{display:block}header,nav,footer,aside,#note,.pad,section{position:absolute}header{top:3%;left:3%;text-shadow:0 2px 6px #0008}strong{font:italic 1000 27px Arial}strong:before{content:'';display:inline-block;width:8px;height:20px;transform:skew(-22deg);background:#ff581e;box-shadow:12px 0 white;margin-right:20px}small{display:block;letter-spacing:1.6px;font-size:10px;margin:3px 0 11px}nav{top:3%;right:3%}button,footer,aside,section,#map{font:inherit;color:white;background:#091622e6;border:1px solid #ffffff3d;border-radius:11px;padding:12px;backdrop-filter:blur(8px)}button{cursor:pointer;min-width:42px;font-size:15px}button:hover,button:active,button.on,#garage,#go{background:#ee511d}aside{bottom:4%;left:3%;width:210px;padding:13px 18px}b{font:italic 900 46px Arial;letter-spacing:-2px}em{color:#ff995b;font-style:normal}#gear{float:right;font:italic 900 28px Arial;margin-top:12px}#bar{height:5px;margin:6px 0 10px;background:#ffffff30}#rpm{height:100%;background:#ff581e}footer{bottom:4%;right:3%;font-size:12px}#note{top:24%;left:50%;transform:translateX(-50%);white-space:nowrap;font:bold italic 22px Arial;text-shadow:0 2px 6px black}.pad{display:none}#map{margin-top:12px;width:144px;padding:5px;background:#0e1e2bb8}#timing{margin-top:7px;line-height:1.45}section{left:3%;top:50%;transform:translateY(-50%);width:min(43%,475px);padding:17px;border-radius:18px;max-height:97%;overflow:auto;touch-action:pan-y}section *{touch-action:pan-y}article{display:flex;gap:5px;margin:10px 0}article button{flex:1;padding:10px 3px;font-size:14px}#choices{display:grid;grid-template-columns:repeat(3,1fr)}section button.sel{border-color:#ff8245;background:#344351}#choices button:before{content:'';display:block;margin:0 auto 6px;width:41px;height:6px;background:var(--tone);transform:skew(-24deg)}span{display:block;font-size:11px;font-weight:400;color:#cbdae7;margin-top:4px}#go{width:100%}#close{float:right;padding:4px}h2{margin:0}body.selecting>:is(header,nav,aside,footer,.pad,#note){display:none}
-@media(pointer:coarse),(max-width:820px){footer{display:none}.pad{display:flex;gap:4px;bottom:12px}.pad button{height:60px;font-size:19px;min-width:47px}aside{bottom:81px;transform:scale(.62);transform-origin:left bottom}header,nav{top:9px}strong{font-size:18px}strong:before{height:14px}small{font-size:8px;margin-bottom:5px}nav button,#garage{min-width:32px;font-size:12px;padding:9px 6px}#map{width:89px;margin-top:5px}#timing{font-size:10px}section{width:47%;padding:10px}article button{font-size:12px;padding:7px 2px}article{margin:6px 0}#note{font-size:16px}}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ui-bg:#15191d;--ui-elevated:#20252a;--ui-border:#ffffff26;--ui-text:#f3f4f4;--ui-muted:#b1bbc2;--ui-accent:#eaa36f;--safe-top:max(10px,env(safe-area-inset-top));--safe-left:max(12px,env(safe-area-inset-left));--safe-right:max(12px,env(safe-area-inset-right));--safe-bottom:max(12px,env(safe-area-inset-bottom))}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:#85b2cc;color:var(--ui-text);font:500 13px/1.35 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{display:block;touch-action:none}
+button,select{font:inherit;touch-action:manipulation}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--ui-accent);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*{animation-duration:0.001ms!important;transition-duration:0.001ms!important}}
+header,nav,footer,aside,#note,.pad,section{position:absolute}header{top:3%;left:3%;text-shadow:0 2px 6px #0008}strong{font:italic 1000 27px Arial}strong:before{content:'';display:inline-block;width:8px;height:20px;transform:skew(-22deg);background:#ff581e;box-shadow:12px 0 white;margin-right:20px}small{display:block;letter-spacing:1.6px;font-size:10px;margin:3px 0 11px}nav{top:3%;right:3%}button,footer,aside,section,#map{font:inherit;color:white;background:#091622e6;border:1px solid #ffffff3d;border-radius:11px;padding:12px;backdrop-filter:none}button{cursor:pointer;min-width:42px;font-size:15px}button:hover,button:active,button.on,#garage,#go{background:#ee511d}aside{bottom:4%;left:3%;width:210px;padding:13px 18px}b{font:italic 900 46px Arial;letter-spacing:-2px}em{color:#ff995b;font-style:normal}#gear{float:right;font:italic 900 28px Arial;margin-top:12px}#bar{height:5px;margin:6px 0 10px;background:#ffffff30}#rpm{height:100%;background:#ff581e}footer{bottom:4%;right:3%;font-size:12px}#note{top:24%;left:50%;transform:translateX(-50%);white-space:nowrap;font:bold italic 22px Arial;text-shadow:0 2px 6px black}.pad{display:none}#map{margin-top:12px;width:144px;padding:5px;background:#0e1e2bb8}#timing{margin-top:7px;line-height:1.45}section{left:3%;top:50%;transform:translateY(-50%);width:min(43%,475px);padding:17px;border-radius:18px;max-height:97%;overflow:auto;touch-action:pan-y}section *{touch-action:pan-y}article{display:flex;gap:5px;margin:10px 0}article button{flex:1;padding:10px 3px;font-size:14px}#choices{display:grid;grid-template-columns:repeat(3,1fr)}section button.sel{border-color:#ff8245;background:#344351}#choices button:before{content:'';display:block;margin:0 auto 6px;width:41px;height:6px;background:var(--tone);transform:skew(-24deg)}span{display:block;font-size:11px;font-weight:400;color:#cbdae7;margin-top:4px}#go{width:100%}#close{float:right;padding:4px}h2{margin:0}body.selecting>:is(header,nav,aside,footer,.pad,#note){display:none}
+@media(pointer:coarse),(any-pointer:coarse),(max-width:820px){footer{display:none}.pad{display:flex;gap:4px;bottom:12px}.pad button{height:60px;font-size:19px;min-width:47px}aside{bottom:81px;transform:scale(.62);transform-origin:left bottom}header,nav{top:9px}strong{font-size:18px}strong:before{height:14px}small{font-size:8px;margin-bottom:5px}nav button,#garage{min-width:32px;font-size:12px;padding:9px 6px}#map{width:89px;margin-top:5px}#timing{font-size:10px}section{width:47%;padding:10px}article button{font-size:12px;padding:7px 2px}article{margin:6px 0}#note{font-size:16px}}
 @media(orientation:portrait){section{width:94%;top:auto;bottom:1.5%;transform:none;max-height:58%}}
 @media(max-height:460px){#map{width:65px}#timing{margin-top:1px}#choices button:before{height:4px;margin-bottom:3px}section button{padding:5px 1px}section span{font-size:10px;margin-top:2px}}
 [hidden]{display:none!important}
@@ -53,7 +61,7 @@ aside{width:242px;background:linear-gradient(145deg,#111f30ed,#08111ae8);border:
 #weatherTag{margin:8px 0 0;color:#d4e4f0;font-size:11px;text-shadow:0 1px 5px #000}
 #note{background:#07101bd1;border:1px solid #ffffff25;border-radius:10px;padding:8px 14px;max-width:90%;white-space:normal;text-align:center;pointer-events:none}
 #note:empty{display:none}
-@media(pointer:coarse),(max-width:820px){aside{width:215px;transform:scale(.62);bottom:76px}#speed{font-size:46px}nav{gap:4px;max-width:65%}nav button{font-size:11px;padding:7px 8px;min-width:28px}#weatherTag{font-size:9px}}
+@media(pointer:coarse),(any-pointer:coarse),(max-width:820px){aside{width:215px;transform:scale(.62);bottom:76px}#speed{font-size:46px}nav{gap:4px;max-width:65%}nav button{font-size:11px;padding:7px 8px;min-width:28px}#weatherTag{font-size:9px}}
 @media(orientation:portrait){nav{max-width:58%}#panel h2{font-size:17px}#panel{max-height:64%}#weatherMenu button{font-size:11px}}
 #qWeak.sel,#weakQuick.on{background:#167550;border-color:#76d5aa;color:white}#qWeak{font-weight:800}#qualityMenu{gap:5px}#qualityMenu button{padding:9px 3px}#qWeak{flex:1.55!important}
 #runningGear{margin-top:7px;border-top:1px solid #ffffff20;padding-top:6px;color:#c2d5df;font-size:10px;font-weight:500;line-height:1.35}
@@ -65,17 +73,248 @@ aside{width:242px;background:linear-gradient(145deg,#111f30ed,#08111ae8);border:
 #panel #surfaceMenu{display:flex;gap:5px;margin:6px 0}#surfaceMenu button{flex:1;background:#ffffff0b}
 #panel #surfaceMenu button.sel{background:#ff63221c;border-color:#ff6b34}
 @media(max-height:460px){#runningGear{font-size:9px}#gearLegend{font-size:8px}#axleRows{gap:0}#runningGear{padding-top:2px;margin-top:3px}}
+/* ergonomic driving controls */
+:root{--drive-wheel:clamp(128px,38vw,184px);--drive-pedal:clamp(58px,17vw,76px);--drive-gap:8px;--drive-edge:12px;--drive-bottom:max(14px,env(safe-area-inset-bottom))}
+.drive-pad{position:fixed;bottom:var(--drive-bottom);display:none;z-index:8;gap:var(--drive-gap);align-items:end;pointer-events:none;color:var(--ui-text,#e5e9ed)}
+.steer-pad{left:max(var(--drive-edge),env(safe-area-inset-left));width:var(--drive-wheel);display:none;grid-template-columns:1fr;justify-items:center;align-content:end;gap:6px}
+.pedal-pad{right:max(var(--drive-edge),env(safe-area-inset-right));display:none;grid-template-columns:var(--drive-pedal) var(--drive-pedal);grid-template-rows:48px 1fr;align-items:end}
+.drive-pad button,.drive-pad select{pointer-events:auto;touch-action:none;user-select:none;appearance:none;-webkit-tap-highlight-color:transparent;backdrop-filter:none;box-shadow:none;color:var(--ui-text,#edf0f3);background:color-mix(in srgb,var(--ui-elevated,#22282e) 91%,transparent);border:1px solid #a4aeb766;font:600 12px Arial,sans-serif;padding:0;min-width:0;transition:background .08s,border-color .08s}
+.drive-pad button:active,.drive-pad button.pressed,.drive-pad button.active,.drive-pad button.is-pressed,.drive-pad button[data-pressed=true]{background:#626c73ee;border-color:#dce3e9}
+.drive-pad button:focus-visible,.drive-pad select:focus-visible{outline:2px solid var(--ui-accent,#f0c07c);outline-offset:3px}
+.drive-pad .hidden,.drive-pad [hidden]{display:none!important}
+#steerWheel{width:var(--drive-wheel);height:var(--drive-wheel);background:none!important;border:0;border-radius:50%;overflow:visible;padding:0;display:flex;align-items:center;justify-content:center}
+#steerWheelVisual{display:block;width:100%;height:100%;transform:rotate(var(--steer-angle,0deg));transform-origin:50% 50%;pointer-events:none;overflow:visible}
+#steerWheel:active #steerWheelVisual{filter:brightness(1.13)}
+#steerWheel:not(.pressed) #steerWheelVisual{transition:transform .13s ease-out}
+#steerMode{width:104px;height:44px;border-radius:7px;text-align:center;appearance:auto;padding:0 7px;font-size:12px;color:var(--ui-text,#e7ebee);background:#22282edb}
+#steerMode option{color:#eee;background:#22282e}
+#steerArrows{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;height:var(--drive-wheel);align-items:end}
+.drive-pad .steer-arrow{height:clamp(76px,24vw,104px);border-radius:12px;display:grid;place-content:center}
+.steer-arrow svg{width:32px;height:32px}
+#handbrakePedal{grid-column:1;grid-row:1;display:flex;justify-content:center;align-items:center;gap:3px;flex-direction:column;height:48px;width:100%;border-radius:9px;background:#22282ee3}
+#handbrakePedal:active,#handbrakePedal.pressed,#handbrakePedal.active,#handbrakePedal.is-pressed,#handbrakePedal[data-pressed=true]{background:#626c73ee;border-color:#dce3e9}
+#handbrakePedal svg{width:20px;height:20px;pointer-events:none}
+.drive-pad span{display:block;margin:0;color:inherit;font-size:11px;font-weight:600;letter-spacing:.12px;pointer-events:none}
+.driving-pedal{border-radius:11px;width:100%;align-self:end;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:9px 4px 10px!important;gap:8px}
+.driving-pedal i{height:calc(100% - 22px);width:61%;display:block;pointer-events:none;border-top:1px solid #aeb7bf33;border-bottom:1px solid #aeb7bf33;background:repeating-linear-gradient(to bottom,transparent 0 6px,#bac2c947 6px 8px);border-radius:4px}
+#brakePedal{grid-column:1;grid-row:2;height:clamp(74px,23vw,106px)}
+#gasPedal{grid-column:2;grid-row:1/3;height:clamp(128px,41vw,176px);background:#2b343ce8;border-color:#9eafb889}
+#gasPedal:active,#gasPedal.pressed,#gasPedal.active,#gasPedal.is-pressed,#gasPedal[data-pressed=true]{background:#61757bea;border-color:#cbebed}
+body.selecting>.drive-pad{display:none!important}
+@media(pointer:coarse),(any-pointer:coarse),(max-width:820px){.steer-pad,.pedal-pad{display:grid}}
+body.touch-controls .steer-pad,body.touch-controls .pedal-pad{display:grid}
+body.hide-touch-controls .drive-pad{display:none!important}
+@media(orientation:landscape) and (max-height:550px){
+ :root{--drive-wheel:clamp(104px,32vh,158px);--drive-pedal:clamp(56px,16vh,72px);--drive-bottom:max(10px,env(safe-area-inset-bottom))}
+ #brakePedal{height:clamp(66px,20vh,90px)}
+ #gasPedal{height:clamp(120px,37vh,158px)}
+ .drive-pad .steer-arrow{height:clamp(70px,23vh,95px)}
+ #steerMode{height:44px;width:99px}
+ .pedal-pad{grid-template-rows:44px 1fr}
+ #handbrakePedal{height:44px}
+}
+@media(max-width:350px){:root{--drive-gap:5px;--drive-edge:8px;--drive-wheel:120px;--drive-pedal:53px}#steerMode{width:92px}#gasPedal{height:128px}#brakePedal{height:76px}}
+
+
+/* Driving HUD: solid, compact instruments and explicit controls. */
+:root{--drive-bg:var(--ui-bg,#15191d);--hud-edge:#596167;--drive-text:var(--ui-text,#f3f4f4);--drive-muted:var(--ui-muted,#b1bbc2);--drive-accent:var(--ui-accent,#eaa36f);--drive-inset:12px}
+.drive-map,.drive-actions,.drive-cluster{z-index:12;font-family:Arial,Helvetica,sans-serif;font-weight:500;color:var(--drive-text);text-shadow:none}
+.drive-map{top:max(var(--drive-inset),env(safe-area-inset-top));left:max(var(--drive-inset),env(safe-area-inset-left));width:176px;pointer-events:none;display:grid;gap:5px}
+.drive-location{display:flex;align-items:center;gap:7px;justify-content:space-between;background:var(--drive-bg);border:1px solid var(--hud-edge);padding:6px;border-radius:4px;min-height:52px}
+.drive-location strong{display:block;font:800 16px Arial;letter-spacing:.075em;line-height:1.15}
+.drive-location strong:before{content:none}
+.drive-location #city{font:600 10px/1.2 Arial;letter-spacing:.02em;color:var(--drive-muted);margin:3px 0 0;text-wrap:balance;overflow-wrap:anywhere}
+.drive-location #garage,.drive-actions button{pointer-events:auto;min-width:44px;min-height:44px;font:600 12px/1.05 Arial;letter-spacing:0;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:7px 9px;border:1px solid var(--hud-edge);border-radius:4px;color:var(--drive-text);background:var(--drive-bg);backdrop-filter:none;max-width:100%;white-space:normal;text-wrap:balance}
+.drive-location #garage{border-color:#81877e;background:#292f34;flex:0 0 auto;flex-direction:column;padding:5px 7px}
+.drive-location #garage span,.drive-actions button span{color:inherit;margin:0;font:inherit}
+.drive-location button svg,.drive-actions button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.drive-location #garage:focus-visible,.drive-actions button:focus-visible,.drive-cluster summary:focus-visible{outline:2px solid var(--drive-accent);outline-offset:2px}
+.drive-location #garage:active,.drive-actions button:active,.drive-actions button.on,#weakQuick.on{background:#42352b;color:#f3d1b0;border-color:var(--drive-accent)}
+.drive-actions{top:max(var(--drive-inset),env(safe-area-inset-top));right:max(var(--drive-inset),env(safe-area-inset-right));max-width:min(70%,600px);display:flex;gap:5px;justify-content:flex-end;flex-wrap:wrap;align-content:flex-start}
+.drive-actions #reset,.drive-actions #pause{font-size:18px;flex-direction:column;gap:2px}
+.drive-actions #reset:after,.drive-actions #pause:after{font:600 9px Arial;color:var(--drive-muted)}
+.drive-actions #reset:after{content:"Сброс"}
+.drive-actions #pause:after{content:"Пауза"}
+.drive-actions #cam{flex-direction:column;gap:2px}
+.drive-map #map{width:106px;height:106px;margin:0;padding:4px;border-radius:4px;background:var(--drive-bg);border:1px solid var(--hud-edge);backdrop-filter:none}
+.drive-info{background:var(--drive-bg);border:1px solid var(--hud-edge);border-radius:3px;padding:5px 7px;font-size:10px;line-height:1.35;color:var(--drive-muted)}
+.drive-info #timing,.drive-info #pedCount,.drive-info #weatherTag{color:inherit;font:inherit;text-shadow:none;margin:0}
+.drive-cluster{bottom:max(12px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));width:196px;padding:9px 11px 5px;border:1px solid var(--hud-edge);box-shadow:none;background:var(--drive-bg);border-radius:5px;backdrop-filter:none;transform:none;font-variant-numeric:tabular-nums}
+.drive-speed-row{display:flex;align-items:center;justify-content:space-between}
+.drive-speed{display:flex;align-items:baseline;gap:4px;min-width:0;line-height:1}
+.drive-speed #speed{font:600 46px/.95 Arial;letter-spacing:-.055em;color:var(--drive-text)}
+.drive-speed span{font:500 11px Arial;color:var(--drive-muted);margin:0;white-space:nowrap}
+.drive-cluster #gear{margin:0;font:600 21px/1 Arial;color:var(--drive-accent)}
+.drive-engine-row{display:flex;align-items:center;justify-content:space-between;margin-top:6px;font:600 9px Arial;color:var(--drive-muted);letter-spacing:.04em}
+.drive-engine-row span{font:inherit;color:inherit;margin:0}
+.drive-engine-row #rev{font:inherit;color:var(--drive-muted)}
+.drive-cluster #bar{height:4px;background:#484d52;border-radius:1px;margin:4px 0 2px;overflow:hidden}
+.drive-cluster #rpm{background:var(--drive-accent);height:100%;max-width:100%}
+.drive-status-row{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11px;color:var(--drive-muted)}
+.drive-status-row #health{font-weight:600;white-space:nowrap}
+.drive-cluster summary{cursor:pointer;list-style:none;padding:10px 0 10px 7px;min-height:44px;display:flex;align-items:center;gap:5px;color:var(--drive-muted)}
+.drive-cluster summary::-webkit-details-marker{display:none}
+.drive-cluster summary:before{content:'+';font-size:15px;color:var(--drive-accent)}
+.drive-cluster details[open] summary:before{content:'−'}
+.drive-details-sheet{position:absolute;bottom:calc(100% + 5px);left:0;width:230px;background:var(--drive-bg);border:1px solid var(--hud-edge);border-radius:4px;padding:9px;max-height:calc(100dvh - 235px);overflow:auto;touch-action:pan-y}
+.drive-details-sheet *{touch-action:pan-y}
+.drive-details-sheet #telemetry{margin:0;color:var(--drive-muted)}
+.drive-details-sheet #damageGrid div{background:#252c32;color:var(--drive-muted);border-radius:2px}
+.drive-details-sheet #impactInfo,.drive-details-sheet #crushInfo{font-size:10px;color:var(--drive-muted);margin-top:4px;min-height:0}
+.drive-details-sheet #runningGear,.drive-details-sheet #gearLegend{color:var(--drive-muted)}
+body:not(.selecting) footer{bottom:max(12px,env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right));border-radius:3px;background:var(--drive-bg);border-color:var(--hud-edge);font:500 11px Arial;backdrop-filter:none;padding:7px 10px}
+body:not(.selecting) footer em{color:var(--drive-accent)}
+#note{position:absolute;z-index:10;background:var(--drive-bg);border:1px solid var(--hud-edge);border-radius:4px;text-shadow:none;font:600 13px/1.3 Arial;padding:7px 12px;top:20%}
+@media(pointer:coarse),(any-pointer:coarse),(max-width:820px){
+ .drive-map{width:145px}
+ .drive-map #map{width:86px;height:86px}
+ .drive-location strong{font-size:13px}
+ .drive-location #city{font-size:9px}
+ .drive-actions{max-width:calc(100% - 173px);gap:4px}
+ .drive-actions button{padding:5px 7px;font-size:11px}
+ .drive-cluster{width:170px;left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 3px);transform:translateX(-50%);padding:6px 8px 1px}
+ .drive-speed #speed{font-size:37px}
+ .drive-cluster summary{min-height:44px;padding:7px 0 7px 6px}
+ .drive-details-sheet{left:50%;transform:translateX(-50%);max-height:calc(100dvh - 178px)}
+}
+@media(orientation:portrait) and (max-width:600px){
+ :root{--drive-inset:8px}
+ .drive-map{width:123px}
+ .drive-location{padding:4px;gap:4px}
+ .drive-location #garage{padding:4px;min-width:44px}
+ .drive-location strong{font-size:12px}
+ .drive-map #map{width:78px;height:78px}
+ .drive-actions{max-width:calc(100% - 140px);gap:4px}
+ .drive-actions button{min-width:44px;flex:0 1 auto}
+ .drive-cluster{bottom:calc(max(14px,env(safe-area-inset-bottom)) + var(--drive-wheel,148px) + 58px)}
+ .drive-details-sheet{max-height:calc(100dvh - 410px)}
+}
+@media(orientation:landscape) and (max-height:460px){
+ :root{--drive-inset:8px}
+ .drive-map{width:153px}
+ .drive-map #map{width:68px;height:68px}
+ .drive-info{padding:3px 5px}
+ .drive-cluster{width:154px}
+ .drive-cluster #gear{font-size:19px}
+ .drive-speed #speed{font-size:33px}
+ .drive-details-sheet{max-height:calc(100dvh - 150px)}
+}
+
+
+
+/* Garage: flat, compact, scrollable on touch screens. */
+#panel{
+ --garage-bg:var(--ui-bg,#15191d);--garage-cell:var(--ui-elevated,#20252a);--garage-line:#404447;--garage-text:var(--ui-text,#f3f4f4);--garage-muted:var(--ui-muted,#b1bbc2);--garage-accent:var(--ui-accent,#eaa36f);
+ z-index:30;display:flex;flex-direction:column;gap:0;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));bottom:auto;
+ transform:none;width:clamp(340px,36vw,440px);height:min(760px,calc(100% - 28px));max-height:calc(100% - 28px);
+ padding:0;border:1px solid var(--garage-line);border-radius:12px;background:var(--garage-bg);color:var(--garage-text);box-shadow:none;overflow:hidden;
+ font:500 14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;backdrop-filter:none;touch-action:pan-y;text-shadow:none
+}
+#panel *{box-sizing:border-box;touch-action:pan-y}
+#panel .garageHeading{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:17px 18px 12px;flex-shrink:0}
+#panel .garageHeading strong{display:block;color:var(--garage-text);font:600 21px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.3px}
+#panel .garageHeading strong:before{content:none;display:none}
+#panel .garageHeading small{display:block;color:var(--garage-muted);font:400 11px/1.3 system-ui,sans-serif;letter-spacing:0;margin:4px 0 0}
+#panel button,#panel select{min-width:0;min-height:42px;max-width:100%;font:500 13px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif;padding:9px 8px;color:var(--garage-text);border:1px solid var(--garage-line);border-radius:6px;background:var(--garage-cell);box-shadow:none;backdrop-filter:none;text-align:center;text-shadow:none;transition:none}
+#panel button:hover,#panel button:active{background:#2a2e30;border-color:#747b7d}
+#panel button:focus-visible,#panel select:focus-visible{outline:2px solid var(--garage-accent);outline-offset:2px}
+#panel #close{float:none;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;font:400 26px/1 system-ui,sans-serif;background:transparent;border-color:transparent;color:var(--garage-muted)}
+#panel #close:hover{background:var(--garage-cell);color:var(--garage-text)}
+#panel #tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:0;background:none;border-radius:0;border-bottom:1px solid var(--garage-line);margin:0 18px!important;flex-shrink:0}
+#panel #tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--garage-muted);min-height:42px;padding:10px 3px;font-size:13px}
+#panel #tabs button.sel{background:none;color:var(--garage-text);border-bottom-color:var(--garage-accent);font-weight:650}
+#menuScroll{min-height:0;flex:1 1 auto;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:16px 18px 12px;touch-action:pan-y}
+#panel #selectionDetails{margin:0 0 12px}
+#panel h2{font:600 19px/1.3 system-ui,sans-serif;letter-spacing:-.2px;color:var(--garage-text);margin:0 0 5px}
+#panel #stats{display:block;font:400 12px/1.45 system-ui,sans-serif;color:var(--garage-muted);margin:0}
+#panel #choices,#panel #maps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0}
+#panel #choices button,#panel #maps button{position:relative;min-height:55px;background:var(--garage-cell);border:1px solid var(--garage-line);text-align:left;padding:10px 11px;overflow-wrap:anywhere;transition:none;font-size:13px;font-weight:550}
+#panel #choices button:before{display:block;content:'';height:3px;width:20px;border-radius:2px;background:var(--tone,#999);transform:none;margin:0 0 6px}
+#panel #choices button span{font:400 11px/1.3 system-ui,sans-serif;color:var(--garage-muted);margin-top:3px}
+#panel #maps button:before{display:block;color:var(--garage-muted);font:500 10px/1.3 system-ui,sans-serif;content:attr(data-id);margin:0 0 5px}
+#panel #choices button.sel,#panel #maps button.sel,#panel article button.sel,#panel #qWeak.sel,#panel #weatherMenu button.sel,#panel #surfaceMenu button.sel,#panel #density button.sel{background:#302a21;border-color:var(--garage-accent);color:var(--garage-text)}
+#panel #maps button.sel:before,#panel #choices button.sel span{color:var(--garage-accent)}
+#panel #pages{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 0;color:var(--garage-muted);font-size:12px}
+#panel #pages button{flex:0 0 48px;min-height:42px;padding:4px;font-size:22px}
+#panel #settingsPane{display:grid;gap:15px}
+#panel .settingsGroup{padding-bottom:13px;border-bottom:1px solid var(--garage-line)}
+#panel .settingsGroup:last-child{border-bottom:0;padding-bottom:0}
+#panel .settingsGroup h3{font:600 14px/1.4 system-ui,sans-serif;margin:0 0 8px}
+#panel .settingsGroup article,#panel #qualityMenu,#panel #weatherMenu,#panel #surfaceMenu{display:flex;gap:6px;margin:7px 0 0}
+#panel #qualityMenu button,#panel #qWeak{flex:1!important;font-weight:500;padding:9px 4px}
+#panel .settingsGroup article button{flex:1;font-size:12px;min-height:40px;padding:8px 5px}
+#panel .rowLabel{display:block;font:400 12px/1.4 system-ui,sans-serif;color:var(--garage-muted);margin-top:12px}
+#panel .selectRow{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--garage-muted);font-size:12px}
+#panel #steerModeMenu{flex:0 0 48%;color-scheme:dark;text-align:left}
+#panel .garageActions{flex:0 0 auto;border-top:1px solid var(--garage-line);padding:12px 18px 16px;background:var(--garage-bg)}
+#panel #tip{font:400 12px/1.4 system-ui,sans-serif;color:var(--garage-muted);overflow-wrap:anywhere;margin-bottom:9px}
+#panel #go{min-height:44px;width:100%;padding:11px 10px;margin:0;color:#171717;background:var(--garage-accent);border:1px solid var(--garage-accent);font:650 14px/1.3 system-ui,sans-serif;border-radius:6px;box-shadow:none}
+#panel #go:hover,#panel #go:active{background:#f7c78c}
+#intro{right:4%;bottom:4%;font:500 12px/1.4 system-ui,sans-serif;text-shadow:0 1px 3px #000;max-width:45%}
+#intro div{font:600 clamp(18px,2.3vw,29px)/1.25 system-ui,sans-serif;letter-spacing:0}
+@media(orientation:portrait){
+ #panel{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));width:auto;top:auto;bottom:max(8px,env(safe-area-inset-bottom));height:min(66%,640px);max-height:calc(100% - 16px);border-radius:11px}
+ #panel .garageHeading{padding:12px 14px 7px}#panel .garageHeading strong{font-size:18px}#panel .garageHeading small{display:none}
+ #panel #tabs{margin:0 14px!important}#menuScroll{padding:12px 14px 10px}
+ #panel .garageActions{padding:10px 14px 12px}#intro{display:none}
+}
+@media(orientation:landscape) and (max-height:600px){
+ #panel{top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));height:calc(100% - 16px);max-height:calc(100% - 16px);width:min(46%,430px)}
+ #panel .garageHeading{padding:6px 12px}#panel .garageHeading strong{font-size:17px}#panel .garageHeading small{display:none}
+ #panel #tabs{margin:0 12px!important}#panel #tabs button{min-height:44px;padding:8px 2px}
+ #menuScroll{padding:9px 12px}#panel h2{font-size:16px}#panel #stats{font-size:11px}
+ #panel #choices button,#panel #maps button{min-height:48px;padding:7px 9px}
+ #panel .garageActions{padding:7px 12px}#panel #tip{font-size:11px;margin-bottom:6px}#panel #go{min-height:44px;padding:8px}
+ #intro{display:none}
+}
 </style>
-<header><strong>РАЗЛОМ</strong><small id="city"></small><button id="garage">Меню</button><canvas id="map" width="300" height="300"></canvas><div id="timing"></div><div id="pedCount" style="font-size:11px;margin-top:4px"></div><div id="weatherTag"></div></header>
-<nav><button id="sound">Звук</button> <button id="slow">¼×</button> <button id="cam">◉</button> <button id="reset">↻</button> <button id="pause">Ⅱ</button><button id="weakQuick" title="Режим слабого устройства">⚡ Эко+</button></nav>
-<aside><em id="gear">N</em><b id="speed">0</b> км/ч<div id="bar"><div id="rpm"></div></div><label id="health"></label><em style="float:right" id="rev"></em><div id="telemetry"><label id="distance">0.00 км</label><label id="maxspeed">Макс. 0 км/ч</label></div><div id="damageGrid"><div><i id="dFront"></i>ПЕРЕД</div><div><i id="dRear"></i>ЗАД</div><div><i id="dLeft"></i>ЛЕВО</div><div><i id="dRight"></i>ПРАВО</div></div><div id="impactInfo"></div><div id="crushInfo" style="font-size:10px;color:#b9dbe5;margin-top:3px"></div><div id="runningGear"><div id="gearSummary"><span id="surfaceInfo"></span><span id="frameInfo"></span></div><div id="axleRows"></div><div id="gearLegend">Мост · Л / П: колесо / остаток шины (%)</div></div></aside>
+<header class="drive-map" aria-label="Карта и информация о поездке"><div class="drive-location"><div><strong>РАЗЛОМ</strong><small id="city"></small></div><button id="garage" type="button" aria-label="Открыть меню" title="Меню (G)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg><span>Меню</span></button></div><canvas id="map" width="300" height="300" aria-label="Мини-карта"></canvas><div class="drive-info"><div id="timing"></div><div id="pedCount"></div><div id="weatherTag"></div></div></header>
+<nav class="drive-actions" aria-label="Управление поездкой"><button id="sound" type="button" aria-label="Включить или выключить звук" title="Звук (M)">Звук</button><button id="slow" type="button" aria-label="Замедление времени" title="Замедление времени (T)">¼×</button><button id="cam" type="button" aria-label="Сменить камеру" title="Камера (C)"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="5.5" width="15" height="11" rx="1.5"/><path d="M6 5.5 7.5 3h5l1.5 2.5"/><circle cx="10" cy="11" r="3"/></svg><span data-camera-label>Камера</span></button><button id="reset" type="button" aria-label="Восстановить машину" title="Сброс (R)">↻</button><button id="pause" type="button" aria-label="Пауза или продолжить" title="Пауза (P)">Ⅱ</button><button id="weakQuick" type="button" aria-label="Режим слабого устройства" title="Режим слабого устройства">⚡ Эко+</button></nav>
+<aside class="drive-cluster" aria-label="Приборы автомобиля"><div class="drive-speed-row"><div class="drive-speed"><b id="speed">0</b><span>км/ч</span></div><em id="gear">N</em></div><div class="drive-engine-row"><span>RPM</span><em id="rev"></em></div><div id="bar"><div id="rpm"></div></div><div class="drive-status-row"><label id="health"></label><details id="driveDetails"><summary aria-label="Подробные показатели автомобиля">Детали</summary><div class="drive-details-sheet"><div id="telemetry"><label id="distance">0.00 км</label><label id="maxspeed">Макс. 0 км/ч</label></div><div id="damageGrid"><div><i id="dFront"></i>ПЕРЕД</div><div><i id="dRear"></i>ЗАД</div><div><i id="dLeft"></i>ЛЕВО</div><div><i id="dRight"></i>ПРАВО</div></div><div id="impactInfo"></div><div id="crushInfo"></div><div id="runningGear"><div id="gearSummary"><span id="surfaceInfo"></span><span id="frameInfo"></span></div><div id="axleRows"></div><div id="gearLegend">Мост · Л / П: колесо / остаток шины (%)</div></div></div></details></div></aside>
 <footer><em>WASD / ↑↓←→</em> Езда　<em>Пробел</em> Ручник　<em>C</em> Камера　<em>R</em> Сброс　<em>G</em> Меню</footer>
-<div class="pad" style="left:2%"><button data-k="KeyA">◀</button><button data-k="KeyD">▶</button></div><div class="pad" style="right:2%"><button data-k="Space">Ⓗ</button><button data-k="KeyS">▼</button><button style="background:#ef5222" data-k="KeyW">▲</button></div><div id="note"></div>
-<section id="panel" hidden><button id="close" aria-label="Закрыть">✕</button><strong>РАЗЛОМ 18</strong><small>HEAVY TRANSPORT</small>
-<article id="tabs"><button id="carsTab">Машины · 24</button><button id="mapsTab">Карты · 13</button></article>
-<h2 id="selected"></h2><div id="stats"></div><article id="choices"></article>
-<article id="pages"><button id="prev">‹</button><label id="page"></label><button id="next">›</button></article>
-<article id="maps"></article><article id="density"></article><article id="pedMenu"><button id="pedToggle">Пешеходы: вкл.</button></article><article id="dummyMenu"><button id="dummyYes">Манекены: вкл.</button><button id="dummyNo">Манекены: выкл.</button></article><article id="qualityMenu"><button id="qWeak">⚡ Эко+ (авто)</button><button id="qLow">Эконом</button><button id="qHigh">HD</button></article><article id="weatherMenu"><button data-weather="0">☀ День</button><button data-weather="1">☾ Ночь</button><button data-weather="2">☂ Дождь</button></article><article id="surfaceMenu" aria-label="Сцепление дороги"><button data-surface="auto">Дорога: авто</button><button data-surface="slippery">Скользкая</button><button data-surface="ice">Гололёд</button></article><div id="tip"></div><button id="go">На старт →</button></section>
+<div class="pad drive-pad steer-pad" aria-label="Рулевое управление">
+ <select id="steerMode" aria-label="Тип рулевого управления"><option value="wheel">Руль</option><option value="arrows">Стрелки</option></select>
+ <button id="steerWheel" role="slider" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" aria-orientation="horizontal" aria-label="Аналоговый руль: ведите пальцем влево или вправо" type="button">
+  <svg id="steerWheelVisual" viewBox="0 0 140 140" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+   <circle cx="70" cy="70" r="63" fill="#171b20" fill-opacity=".38" stroke="#f5f6f7" stroke-opacity=".24" stroke-width="1.5"/>
+   <circle cx="70" cy="70" r="58.5" fill="none" stroke="#14191f" stroke-width="13"/>
+   <circle cx="70" cy="70" r="58.5" fill="none" stroke="#c6cbd0" stroke-opacity=".50" stroke-width="1.5"/>
+   <path d="M13 61 Q18 52 29 54 L59 62 Q70 55 81 62 L111 54 Q122 52 127 61 L128 70 Q102 65 89 76 L78 122 L62 122 L51 76 Q38 65 12 70Z" fill="#262d34" stroke="#b7bec5" stroke-opacity=".31" stroke-width="1.2" stroke-linejoin="round"/>
+   <circle cx="70" cy="74" r="19" fill="#161b20" stroke="#929da5" stroke-opacity=".5" stroke-width="1.5"/>
+   <path d="M63 74h14M70 67v14" stroke="#89949e" stroke-width="1.4" opacity=".65" stroke-linecap="round"/>
+   <path d="M66 9h8" stroke="#f3b96a" stroke-width="3.5" stroke-linecap="round"/>
+   <path d="M22 43L29 32M111 32L118 43M31 110L25 104M109 110L115 104" stroke="#808992" stroke-opacity=".6" stroke-width="1.5" stroke-linecap="round"/>
+  </svg>
+ </button>
+ <div id="steerArrows" class="hidden" aria-label="Стрелки руля">
+ <button class="steer-arrow" type="button" data-k="KeyA" aria-label="Повернуть налево"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+ <button class="steer-arrow" type="button" data-k="KeyD" aria-label="Повернуть направо"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+ </div>
+</div>
+<div class="pad drive-pad pedal-pad" aria-label="Педали">
+ <button id="handbrakePedal" type="button" data-k="Space" aria-label="Ручной тормоз"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4 5a10 10 0 0 0 0 14M20 5a10 10 0 0 1 0 14M10 16V8h3a2.5 2.5 0 0 1 0 5h-3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.6"/></svg><span>Ручник</span></button>
+ <button id="brakePedal" class="driving-pedal" type="button" data-k="KeyS" aria-label="Тормоз и задний ход"><i aria-hidden="true"></i><span>Тормоз / R</span></button>
+ <button id="gasPedal" class="driving-pedal" type="button" data-k="KeyW" aria-label="Газ"><i aria-hidden="true"></i><span>Газ</span></button>
+</div><div id="note"></div>
+<section id="panel" hidden aria-label="Гараж">
+ <div class="garageHeading"><div><strong>Гараж</strong><small>Разлом 18</small></div><button id="close" type="button" aria-label="Закрыть меню">×</button></div>
+ <article id="tabs" aria-label="Раздел меню"><button id="carsTab" type="button">Машины</button><button id="mapsTab" type="button">Карты</button><button id="settingsTab" type="button">Настройки</button></article>
+ <div id="menuScroll">
+  <div id="selectionDetails"><h2 id="selected"></h2><div id="stats"></div></div>
+  <article id="choices" aria-label="Выбор машины"></article>
+  <article id="pages"><button id="prev" type="button" aria-label="Предыдущая страница">‹</button><label id="page"></label><button id="next" type="button" aria-label="Следующая страница">›</button></article>
+  <article id="maps" aria-label="Выбор карты"></article>
+  <div id="settingsPane" hidden>
+   <div class="settingsGroup"><h3>Управление</h3><label class="selectRow" for="steerModeMenu">Рулевое управление<select id="steerModeMenu" aria-label="Рулевое управление"><option value="arrows">Кнопки</option><option value="wheel">Руль</option></select></label></div>
+   <div class="settingsGroup"><h3>Графика</h3><article id="qualityMenu"><button id="qWeak">Эко+</button><button id="qLow">Эконом</button><button id="qHigh">HD</button></article></div>
+   <div class="settingsGroup"><h3>Окружение</h3><label class="rowLabel">Погода</label><article id="weatherMenu"><button data-weather="0">День</button><button data-weather="1">Ночь</button><button data-weather="2">Дождь</button></article><label class="rowLabel">Покрытие дороги</label><article id="surfaceMenu" aria-label="Сцепление дороги"><button data-surface="auto">Авто</button><button data-surface="slippery">Скользкое</button><button data-surface="ice">Гололёд</button></article>
+   <div id="trafficRow"><label class="rowLabel">Трафик</label><article id="density"></article></div>
+   <article id="pedMenu"><button id="pedToggle">Пешеходы: вкл.</button></article></div>
+   <div class="settingsGroup"><h3>Манекены</h3><article id="dummyMenu"><button id="dummyYes">Включены</button><button id="dummyNo">Выключены</button></article></div>
+  </div>
+ </div>
+ <div class="garageActions"><div id="tip"></div><button id="go" type="button">Начать поездку</button></div>
+</section>
 <div id="intro"><div id="hero"></div><label id="sub"></label></div>
 <script>/*The MIT License
 
@@ -1154,7 +1393,38 @@ function audio(){
 }
 function thump(f){if(!ctx)return;let n=ctx.createBufferSource(),v=ctx.createGain(),lp=ctx.createBiquadFilter();n.buffer=noise;lp.frequency.value=1100;n.connect(lp);lp.connect(v);v.connect(master);v.gain.value=f*3;v.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.48);n.start();n.stop(ctx.currentTime+.5)}
 let keys={},x,y,z,v,u,vy,a,yaw,pitch,roll,damage,air,shake,follow,notice,steer,bob,spring,gear,rpm,spin,slip,gas,mode=0,slow=false,paused=false,marks=[],dust=[]
-function clearInput(){keys={};}
+
+// One owner per pointer; independent left/right hands and keyboard can coexist.
+const keyboardDown=new Set(), drivingPointers=new Map();
+let wheelPointer=null, wheelTarget=0, steeringMode='wheel';
+const steeringStore='razlom15-steering';
+const drivingCodes=new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space']);
+function drivingAllowed(){return !paused&&!replay&&!menu;}
+function syncDrivingKey(code){
+ keys[code]=(keyboardDown.has(code)||Array.from(drivingPointers.values()).some(p=>p.code===code))?1:0;
+}
+function wheelDisplay(value){
+ const visual=$('steerWheelVisual'),wheel=$('steerWheel');
+ if(visual)visual.style.setProperty('--steer-angle',(value*125)+'deg');
+ if(wheel){wheel.style.setProperty('--steer-angle',(value*125)+'deg');wheel.setAttribute('aria-valuenow',String(Math.round(value*100)));}
+}
+function releaseDrivingPointer(id){
+ const p=drivingPointers.get(id);
+ if(p){drivingPointers.delete(id);syncDrivingKey(p.code);p.button.classList.toggle('pressed',Array.from(drivingPointers.values()).some(q=>q.button===p.button));try{if(p.button.hasPointerCapture(id))p.button.releasePointerCapture(id);}catch{}}
+ if(wheelPointer&&wheelPointer.id===id){const w=wheelPointer;wheelPointer=null;wheelTarget=0;w.button.classList.remove('pressed');wheelDisplay(0);try{if(w.button.hasPointerCapture(id))w.button.releasePointerCapture(id);}catch{}}
+}
+function clearInput(){
+ for(const id of Array.from(drivingPointers.keys()))releaseDrivingPointer(id);
+ if(wheelPointer)releaseDrivingPointer(wheelPointer.id);
+ keyboardDown.clear();keys={};wheelTarget=0;wheelDisplay(0);
+}
+function driveCommands(speed){
+ const forward=!!(keys.KeyW||keys.ArrowUp),back=!!(keys.KeyS||keys.ArrowDown),hand=!!keys.Space;
+ const conflict=forward&&back, throttle=hand||conflict?0:forward?1:back?-1:0;
+ const keyboardTurn=+(!!(keys.KeyD||keys.ArrowRight))- +(!!(keys.KeyA||keys.ArrowLeft));
+ return {throttle,brake:conflict||throttle*speed<-.1,hand,turn:wheelPointer?wheelTarget:keyboardTurn};
+}
+
 let weather=0,trip=0,peak=0,impactPeak=0,impactCount=0,zones=[0,0,0,0],smokeClock=0,frameClock=0,lastSkidAt=-1;
 // Running gear: tyre tread (0 worn, 1 new), axle/frame damage (0 healthy, 1 destroyed).
 let surfaceMode='auto',frameDamage=0,displayGrip=null,runningGearMarkup='';
@@ -1242,7 +1512,7 @@ $('qWeak').onclick=()=>setPerformance('weak');$('qLow').onclick=()=>setPerforman
 
 function weatherFrame(dt){if(weather!==2)return;for(let i=0;i<(weakMode?60:rainDrops.length);i++){let p=rainDrops[i];p[1]-=dt*15;if(p[1]<0)p[1]+=22;let j=i*6;rainArray.set([C.position.x+p[0],p[1],C.position.z+p[2],C.position.x+p[0]+.09,p[1]+.65,C.position.z+p[2]+.12],j);}rainGeo.attributes.position.needsUpdate=true;}
 function reset(){
- clearReplay();clearInput();trip=peak=impactPeak=impactCount=smokeClock=0;zones.fill(0);lastSkidAt=-1;resetRunningGear();
+ resetCameraView();clearReplay();clearInput();trip=peak=impactPeak=impactCount=smokeClock=0;zones.fill(0);lastSkidAt=-1;resetRunningGear();
 
  cleanCrash(); lap=1;elapsed=nearest=0;gate=1;started=off=false
  upright()
@@ -1309,10 +1579,10 @@ function step(t){
  tickStreetPeople(t);
  if(splitDone){debris(t);tickGlass(t);tickTrailer(t);v=u=gas=0;rpm=0;if(splitFocus){x=mix(x,splitFocus.p.position.x,t*4);z=mix(z,splitFocus.p.position.z,t*4);y=max(0,splitFocus.p.position.y-.65);}if(level===9)highwayTick(t);else if(level===11)ukTick(t);else if(level===12)eastTick(t);else if(urban)traffic(t);$('note').textContent='КУЗОВ РАЗОРВАН · R — восстановить';return;}
  dummyImpulse*=Math.exp(-t*5);for(let d of dummyRigs){d.torso.rotation.x=-dummyImpulse*.48+pitch*.18;d.head.rotation.x=-dummyImpulse*.26;d.torso.rotation.z=roll*.5;}
- updateLattice(t);debris(t); gas=+(keys.KeyW||keys.ArrowUp||0)- +(keys.KeyS||keys.ArrowDown||0)
+ updateLattice(t);debris(t); const command=driveCommands(v);gas=command.throttle
  tickGlass(t)
  smokeClock+=t;if(damage>58&&smokeClock>.13&&dust.length<(weakMode?8:75)){smokeClock=0;let q=mesh(smokeGeo,new T.MeshBasicMaterial({color:damage>85?0x555c60:0xc4c6c7,transparent:true,opacity:.45,depthWrite:false}),x+sin(a)*1.45,y+.85,z-cos(a)*1.45);q.scale.setScalar(1.2);q.castShadow=false;dust.push(q);}
- let turn=+(keys.KeyD||keys.ArrowRight||0)- +(keys.KeyA||keys.ArrowLeft||0),brake=gas*v<-.1,hand=keys.Space,vel=abs(v)
+ let {turn,brake,hand}=command,vel=abs(v)
  steer=mix(steer,turn*(.48/(1+.075*vel+.0015*vel*vel)),min(1,t*5.2))
  let ratio=spec.heavy?[0,210,157,113,83,65,48]:[0,395,237,164,124,99,81]
  shift=max(0,shift-t)
@@ -1356,7 +1626,7 @@ function step(t){
  if(!hand&&damage<75){let stability=(off||level===4?.65:1.65)*(1-damage/100)*Math.sqrt(roadGrip())*(1-.38*frameDamage);u*=Math.exp(-stability*t);}
  if(old*v<0&&(brake||!gas))v=0
  v=clamp(v,spec.heavy?-7:-16,spec.top||110)
- if(vel<.3&&!gas&&abs(u)<.4){v=0;u*=.92}
+ if(vel<.3&&(!gas||brake)&&abs(u)<.4){v=0;u*=.92}
  slip=abs(u-L*yaw)+(hand?vel*.55:0)
  for(let w of wheels)if(!w.trailer){const front=w.steering??w.z<0;wearTyre(w,vel,front?steer*v-u-L*yaw:L*yaw-u,hand&&!front?1:brake?.22:0,t);}
  roll=mix(roll,clamp((front+rear)*.011*spec.height,-.14,.14),t*7)
@@ -1556,9 +1826,12 @@ function proxyTraffic(vehicles,hidden){
  for(let m of [shell,window,base]){m.count=n;m.instanceMatrix.needsUpdate=true;}if(shell.instanceColor)shell.instanceColor.needsUpdate=true;
 }
 function draw(forceHud=true){
- let d=[7.55,13,-1.27,6.1,0][mode]*(spec.heavy?spec.length*.61:1),h=[3.04,7,1.26,2.7,1.2][mode]*(spec.heavy?1.65:1),f=mode===2?a:mode===3?a+orbit:follow
+ updateCameraMotion();
+ let d=[7.55,13,-1.27,6.1,0][mode]*(spec.heavy?spec.length*.61:1),h=[3.04,7,1.26,2.7,1.2][mode]*(spec.heavy?1.65:1),f=mode===2?a:mode===3?a+camOrbit:follow
+ if(mode===3){const radius=camZoom*(spec.heavy?spec.length*.61:1);d=radius*cos(camTilt);h=(spec.heavy?1.6:.67)+radius*sin(camTilt);}
  if(spec.heavy&&mode===2){d=-2.45*spec.length;h=2.85;}C.position.set(x-d*sin(f)+shake*(Math.random()-.5),y+h+shake*Math.random()+(mode===2?pitch*1.25:0),z+d*cos(f))
- C.lookAt(x+7*sin(f),y+(mode===2?1+pitch*7:1+pitch*2),z-7*cos(f))
+ if(mode===2){C.lookAt(C.position.x+7*sin(a+camHeadYaw)*cos(camHeadPitch),C.position.y+7*sin(camHeadPitch)+pitch*7-.26,C.position.z-7*cos(a+camHeadYaw)*cos(camHeadPitch));}
+ else C.lookAt(x+7*sin(f),y+1+pitch*2,z-7*cos(f));
  if(!menu&&mode!==2){
  let eye=new V(x,y+1,z),delta=C.position.clone().sub(eye),limit=1
  for(let b of nearbyWalls((eye.x+C.position.x)/2,(eye.z+C.position.z)/2,max(abs(delta.x),abs(delta.z))/2+2)){
@@ -1572,8 +1845,10 @@ function draw(forceHud=true){
  }
  if(limit<1){C.position.copy(eye).addScaledVector(delta,limit);C.position.y+=1.3*(1-limit);C.lookAt(eye)}
  }
-  if(mode===3)C.lookAt(x,y+.67,z)
- if(mode===4&&!menu){body.updateWorldMatrix(true,true);C.position.copy(body.localToWorld(new V(-.43,spec.heavy?1.27:1.24,spec.heavy?-1.78:.04)));C.lookAt(body.localToWorld(new V(-.43,spec.heavy?1.23:1.15,-15)));C.up.set(0,1,0).applyQuaternion(car.quaternion);}else C.up.set(0,1,0);
+  if(mode===3)C.lookAt(x,y+(spec.heavy?1.6:.67),z)
+ if(mode===4&&!menu){body.updateWorldMatrix(true,true);const eye=new V(-.43,spec.heavy?1.27:1.24,spec.heavy?-1.78:.04);
+ C.position.copy(body.localToWorld(eye.clone()));C.up.set(0,1,0).applyQuaternion(car.quaternion);
+ C.lookAt(body.localToWorld(eye.add(new V(15*sin(camHeadYaw)*cos(camHeadPitch),15*sin(camHeadPitch)-.09,-15*cos(camHeadYaw)*cos(camHeadPitch)))));}else C.up.set(0,1,0);
   C.near=!menu&&(mode===2||mode===4)?.065:.16;C.fov=(C.aspect<1?70:54)+min(8,abs(v)*.19);if(menu){
  let portrait=C.aspect<1
  C.fov=portrait?54:43
@@ -1613,24 +1888,182 @@ function draw(forceHud=true){
  try{R.render(S,C);}finally{hidePlayerBatches();if(trafficProxy)trafficProxy.root.visible=false;if(weakYard)weakYard.root.visible=false;for(let [o,material] of materialSwaps)o.material=material;for(let o of farHidden)o.visible=true;for(let m of hidden)m.visible=true;cockpit.visible=false;}
 }
 $('reset').onclick=()=>{reset();step(.005);draw()}
-let orbit=2.34,dragX=null
-R.domElement.onpointerdown=e=>{dragX=e.clientX;R.domElement.setPointerCapture(e.pointerId)}
-R.domElement.onpointermove=e=>{if(dragX===null||menu)return;if(mode!==3){orbit=0;mode=3}orbit+=(e.clientX-dragX)*.012;dragX=e.clientX;if(paused)draw()}
-R.domElement.onlostpointercapture=()=>dragX=null
-$('cam').onclick=()=>{mode=(mode+1)%5;orbit=2.34;draw()}
+// Camera pointers are exclusively acquired on the rendering canvas -- never on pedals/HUD.
+const cameraPointers=new Map(), cameraCanvas=R.domElement;
+let cameraGesture=null,orbit=2.34,orbitTilt=.321,orbitZoom=6.43,headYaw=0,headPitch=0;
+let camOrbit=orbit,camTilt=orbitTilt,camZoom=orbitZoom,camHeadYaw=0,camHeadPitch=0;
+let cameraModeLabel=-1,cameraMotionMode=-1;
+const cameraNames=['Позади','Дальний','Капот','Обзор','Салон'];
+function updateCameraLabel(){
+ if(cameraModeLabel===mode)return;cameraModeLabel=mode;const b=$('cam'),name=cameraNames[mode]||cameraNames[0];
+ const label=b.querySelector?.('[data-camera-label]');
+ if(label)label.textContent=name;else if(!b.children?.length)b.textContent=name;
+ b.title='Камера: '+name+' · нажмите для смены (C)';b.setAttribute('aria-label',b.title);
+}
+function clearCameraPointers(){
+ const ids=[...cameraPointers.keys()];cameraPointers.clear();cameraGesture=null;
+ for(const id of ids){try{if(cameraCanvas.hasPointerCapture?.(id))cameraCanvas.releasePointerCapture(id);}catch{}}
+}
+function resetCameraView(){
+ clearCameraPointers();orbit=camOrbit=2.34;orbitTilt=camTilt=.321;orbitZoom=camZoom=6.43;
+ headYaw=camHeadYaw=headPitch=camHeadPitch=0;cameraMotionMode=mode;updateCameraLabel();
+}
+function enterCameraOrbit(){
+ if(mode===3)return;
+ if(mode!==0&&mode!==1)return;
+ const scale=spec.heavy?spec.length*.61:1,d=(mode===0?7.55:13)*scale;
+ const h=(mode===0?3.04:7)*(spec.heavy?1.65:1)-(spec.heavy?1.6:.67);
+ orbit=camOrbit=Math.atan2(sin(follow-a),cos(follow-a));
+ orbitTilt=camTilt=clamp(Math.atan2(h,d),.075,1.18);
+ orbitZoom=camZoom=clamp(hypot(d,h)/scale,3.8,19);
+ mode=cameraMotionMode=3;updateCameraLabel();
+}
+function updateCameraMotion(){
+ if(cameraMotionMode!==mode){resetCameraView();}
+ updateCameraLabel();
+ const k=paused?1:1-Math.exp(-22*clamp(frameClock||1/60,1/240,.08));
+ camOrbit+=Math.atan2(sin(orbit-camOrbit),cos(orbit-camOrbit))*k;
+ camTilt=mix(camTilt,orbitTilt,k);camZoom=mix(camZoom,orbitZoom,k);
+ camHeadYaw=mix(camHeadYaw,headYaw,k);camHeadPitch=mix(camHeadPitch,headPitch,k);
+}
+function cameraRedraw(){if(paused&&!menu)draw(false);}
+function cameraPinchDistance(){
+ const p=[...cameraPointers.values()];return p.length===2?hypot(p[0].x-p[1].x,p[0].y-p[1].y):0;
+}
+function cameraRebase(){
+ if(cameraPointers.size===2){
+  const dist=cameraPinchDistance();cameraGesture={kind:'pinch',startDistance:dist,lastDistance:dist,active:false};
+ }else if(cameraPointers.size===1){
+  const [id,p]=cameraPointers.entries().next().value;cameraGesture={kind:'drag',id,startX:p.x,startY:p.y,lastX:p.x,lastY:p.y,active:false,threshold:p.type==='mouse'?4:8};
+ }else cameraGesture=null;
+}
+cameraCanvas.style.touchAction='none';
+cameraCanvas.onpointerdown=e=>{
+ if(menu||cameraPointers.has(e.pointerId)||cameraPointers.size>=2||(e.pointerType==='mouse'&&e.button!==0))return;
+ if(cameraPointers.size&&e.pointerType==='mouse')return;
+ // A mouse and a touch must not become an accidental two-finger zoom.
+ if([...cameraPointers.values()].some(p=>p.type==='mouse'))return;
+ e.preventDefault?.();cameraPointers.set(e.pointerId,{x:e.clientX,y:e.clientY,type:e.pointerType});
+ try{cameraCanvas.setPointerCapture(e.pointerId);}catch{}cameraRebase();
+};
+cameraCanvas.onpointermove=e=>{
+ const p=cameraPointers.get(e.pointerId);if(!p)return;
+ if(menu||(p.type==='mouse'&&e.buttons===0)){clearCameraPointers();return;}
+ e.preventDefault?.();p.x=e.clientX;p.y=e.clientY;const g=cameraGesture;if(!g)return;
+ if(g.kind==='pinch'){
+  if(mode===2||mode===4)return;
+  const dist=cameraPinchDistance();if(dist<12)return;
+  if(!g.active){if(abs(dist-g.startDistance)<8)return;g.active=true;enterCameraOrbit();}
+  if(g.lastDistance>=12)orbitZoom=clamp(orbitZoom*g.lastDistance/dist,3.8,19);
+  g.lastDistance=dist;cameraRedraw();return;
+ }
+ if(g.id!==e.pointerId)return;
+ if(!g.active){
+  const span=hypot(p.x-g.startX,p.y-g.startY);
+  if(span<g.threshold)return;
+  g.active=true;enterCameraOrbit();
+  // Consume the dead-zone so first intentional movement has no sudden jump.
+  g.lastX=g.startX+(p.x-g.startX)*g.threshold/span;g.lastY=g.startY+(p.y-g.startY)*g.threshold/span;
+ }
+ const dx=clamp(p.x-g.lastX,-180,180),dy=clamp(p.y-g.lastY,-180,180);
+ g.lastX=p.x;g.lastY=p.y;
+ if(mode===3){orbit=Math.atan2(sin(orbit-dx*.008),cos(orbit-dx*.008));orbitTilt=clamp(orbitTilt+dy*.0055,.075,1.18);}
+ else if(mode===2||mode===4){headYaw=clamp(headYaw-dx*.0065,-1.38,1.38);headPitch=clamp(headPitch+dy*.0045,-.52,.52);}
+ cameraRedraw();
+};
+function finishCameraPointer(e){
+ if(!cameraPointers.delete(e.pointerId))return;cameraRebase();
+ try{if(cameraCanvas.hasPointerCapture?.(e.pointerId))cameraCanvas.releasePointerCapture(e.pointerId);}catch{}
+}
+cameraCanvas.onpointerup=finishCameraPointer;cameraCanvas.onpointercancel=finishCameraPointer;cameraCanvas.onlostpointercapture=finishCameraPointer;
+document.addEventListener('pointerup',finishCameraPointer,true);
+document.addEventListener('pointercancel',finishCameraPointer,true);
+addEventListener('pagehide',clearCameraPointers);
+cameraCanvas.onwheel=e=>{
+ if(menu||mode===2||mode===4)return;e.preventDefault?.();enterCameraOrbit();
+ let delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);orbitZoom=clamp(orbitZoom*Math.exp(clamp(delta,-160,160)*.0025),3.8,19);cameraRedraw();
+};
+window.addEventListener?.('blur',clearCameraPointers);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearCameraPointers();});
+$('cam').onclick=()=>{mode=(mode+1)%5;resetCameraView();draw()};
+
 $('slow').onclick=()=>$('slow').classList.toggle('on',slow=!slow)
 $('pause').onclick=()=>{clearInput();$('pause').textContent=(paused=!paused)?'▶':'Ⅱ';$('note').textContent=paused?'Пауза':'';draw()}
 $('sound').onclick=()=>{muted=!muted;if(!muted)audio();if(ctx&&master)master.gain.setTargetAtTime(muted||paused||menu?0:.28,ctx.currentTime,.035);$('sound').textContent=muted?'Тихо':'Звук';$('sound').classList.toggle('on',!muted)}
-onkeydown=e=>{if(e.code==='Escape'||e.code==='KeyG'){if(!e.repeat)garage(!menu);return}if(menu)return;if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();if(!e.repeat&&e.code!=='KeyM')audio();if(!paused&&!replay)keys[e.code]=1;let id={KeyR:'reset',KeyC:'cam',KeyT:'slow',KeyP:'pause',KeyM:'sound'}[e.code];if(id&&!e.repeat)$(id).click()}
-onkeyup=e=>keys[e.code]=0;
+
+onkeydown=e=>{
+ if(e.code==='Escape'||e.code==='KeyG'){if(!e.repeat)garage(!menu);return;}
+ if(menu||e.target&&/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(drivingCodes.has(e.code))e.preventDefault?.();
+ if(!e.repeat&&e.code!=='KeyM')audio();
+ if(drivingAllowed()&&drivingCodes.has(e.code)&&(!e.repeat||keyboardDown.has(e.code))){keyboardDown.add(e.code);syncDrivingKey(e.code);}
+ let id={KeyR:'reset',KeyC:'cam',KeyT:'slow',KeyP:'pause',KeyM:'sound'}[e.code];if(id&&!e.repeat)$(id).click();
+};
+onkeyup=e=>{if(drivingCodes.has(e.code)){keyboardDown.delete(e.code);syncDrivingKey(e.code);}};
 function pauseForBackground(){clearInput();if(!paused&&!menu){paused=true;$('pause').textContent='▶';$('note').textContent='Пауза';if(ctx&&master)master.gain.setTargetAtTime(0,ctx.currentTime,.035);}}
 onblur=pauseForBackground;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseForBackground();});
+addEventListener('pagehide',clearInput);
+document.addEventListener('pointerup',e=>releaseDrivingPointer(e.pointerId),true);
+document.addEventListener('pointercancel',e=>releaseDrivingPointer(e.pointerId),true);
 for(let b of document.querySelectorAll('[data-k]')){
- b.onpointerdown=e=>{audio();try{b.setPointerCapture(e.pointerId);}catch{}if(!paused&&!replay&&!menu)keys[b.dataset.k]=1}
- const release=()=>{keys[b.dataset.k]=0;};
- b.onpointerup=b.onpointercancel=b.onlostpointercapture=release;
+ b.onpointerdown=e=>{
+  if(e.button!==undefined&&e.button!==0)return;
+  e.preventDefault?.();e.stopPropagation?.();
+  if(!drivingAllowed()||drivingPointers.has(e.pointerId))return;
+  audio();drivingPointers.set(e.pointerId,{button:b,code:b.dataset.k});syncDrivingKey(b.dataset.k);b.classList.add('pressed');
+  try{b.setPointerCapture(e.pointerId);}catch{}
+ };
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>releaseDrivingPointer(e.pointerId);
+ b.onpointermove=e=>{if(e.pointerType==='mouse'&&e.buttons===0)releaseDrivingPointer(e.pointerId);};
+ b.oncontextmenu=e=>e.preventDefault?.();
 }
+function setSteeringMode(next,save=true){
+ steeringMode=next==='arrows'?'arrows':'wheel';clearInput();
+ const w=$('steerWheel'),ar=$('steerArrows');
+ if(w){w.hidden=steeringMode!=='wheel';w.classList.toggle('hidden',w.hidden);}
+ if(ar){ar.hidden=steeringMode!=='arrows';ar.classList.toggle('hidden',ar.hidden);}
+ for(const modeControl of [$('steerMode'),$('steerModeMenu')])if(modeControl){modeControl.value=steeringMode;if(modeControl.tagName==='BUTTON')modeControl.textContent=steeringMode==='wheel'?'Руль':'Стрелки';}
+ if(save)try{localStorage.setItem(steeringStore,steeringMode);}catch{}
+}
+function installSteeringWheel(){
+ const w=$('steerWheel');if(!w)return;
+ for(const choice of [$('steerMode'),$('steerModeMenu')])if(choice){
+  if(choice.tagName==='SELECT')choice.onchange=()=>setSteeringMode(choice.value);
+  else if(choice.tagName==='BUTTON')choice.onclick=()=>setSteeringMode(steeringMode==='wheel'?'arrows':'wheel');
+ }
+ w.onpointerdown=e=>{
+  if(e.button!==undefined&&e.button!==0)return;
+  e.preventDefault?.();e.stopPropagation?.();
+  if(!drivingAllowed()||wheelPointer||steeringMode!=='wheel')return;
+  audio();
+  const r=w.getBoundingClientRect(),radius=Math.max(20,Math.min(r.width,r.height)/2),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  const ex=e.clientX,ey=e.clientY;if(!Number.isFinite(ex)||!Number.isFinite(ey))return;
+  wheelPointer={id:e.pointerId,button:w,x:ex,y:ey,cx,cy,radius,angle:Math.atan2(ey-cy,ex-cx),sum:0,kind:null};
+  wheelTarget=0;w.classList.add('pressed');try{w.setPointerCapture(e.pointerId);}catch{}
+ };
+ w.onpointermove=e=>{
+  const p=wheelPointer;if(!p||e.pointerId!==p.id)return;
+  if(e.pointerType==='mouse'&&e.buttons===0){releaseDrivingPointer(e.pointerId);return;}
+  e.preventDefault?.();
+  const dx=e.clientX-p.x,dy=e.clientY-p.y;if(!Number.isFinite(dx)||!Number.isFinite(dy))return;
+  if(!p.kind&&Math.hypot(dx,dy)>4)p.kind=Math.abs(dy)>Math.abs(dx)*1.2&&Math.abs(p.x-p.cx)>p.radius*.4?'spin':'drag';
+  let raw=dx/(p.radius*.78);
+  if(p.kind==='spin'){
+   const r=Math.hypot(e.clientX-p.cx,e.clientY-p.cy),theta=Math.atan2(e.clientY-p.cy,e.clientX-p.cx);
+   if(r>p.radius*.22){let delta=theta-p.angle;if(delta>Math.PI)delta-=2*Math.PI;if(delta< -Math.PI)delta+=2*Math.PI;p.sum=clamp(p.sum+delta,-1.8,1.8);}
+   p.angle=theta;raw=p.sum/1.4;
+  }
+  wheelTarget=clamp(raw,-1,1);if(Math.abs(wheelTarget)<.035)wheelTarget=0;
+  wheelDisplay(wheelTarget);
+ };
+ w.onpointerup=w.onpointercancel=w.onlostpointercapture=e=>releaseDrivingPointer(e.pointerId);
+ w.oncontextmenu=e=>e.preventDefault?.();
+ let pref='wheel';try{pref=localStorage.getItem(steeringStore)||'wheel';}catch{}
+ setSteeringMode(pref,false);
+}
+installSteeringWheel();
 const extra=group(body),sport=group(body)
 part(0,1.42,.84,1.69,.13,1.94,paint,extra)
 part(0,1.21,1.61,1.75,.41,.09,glass,extra)
@@ -1672,23 +2105,28 @@ buttons('density',['Без трафика','4 авто','Средний','Пло
 function select(id,n){Array.from($(id).children).forEach((el,i)=>el.classList.toggle('sel',i===n))}
 let tab=1,pageNo=0
 function paintMenu(){
- select('tabs',tab);updateStreetPedMenu()
- $('maps').hidden=!tab;$('choices').hidden=$('pages').hidden=!!tab
- $('density').hidden=(!urban&&level!==9&&level!==11&&level!==12)||!tab;Array.from($('density').children).forEach((el,i)=>el.textContent=i===0?'Без трафика':trafficCap(level,i)+' авто')
- $('selected').textContent=tab?tracks[level][0]:spec.name
- $('stats').textContent=tab?tracks[level][1]:spec.mass+' кг  ·  '+spec.kw+' кВт  ·  '+(spec.split===1?'Передний привод':spec.split===0?'Задний привод':'Полный привод')
- $('tip').textContent=tab?'Машина · '+spec.name:'Карта · '+tracks[level][0]
- $('page').textContent='Страница '+(pageNo+1)+' / 3'
- Array.from($('choices').children).forEach((el,i)=>el.hidden=Math.floor(i/9)!==pageNo)
- Array.from($('maps').children).forEach((el,i)=>el.dataset.id=String(i+1).padStart(2,'0'))
- $('hero').textContent=spec.name
- $('sub').textContent=spec.type+'   /   '+spec.kw+' кВт'
- $('go').textContent='На старт  →  '+tracks[level][0]
+ const carsSelected=tab===0,mapsSelected=tab===1,settingsSelected=tab===2;
+ for(let [id,on] of [['carsTab',carsSelected],['mapsTab',mapsSelected],['settingsTab',settingsSelected]]){$(id).classList.toggle('sel',on);$(id).setAttribute('aria-pressed',String(on));}
+ $('selectionDetails').hidden=settingsSelected;$('settingsPane').hidden=!settingsSelected;
+ $('maps').hidden=!mapsSelected;$('choices').hidden=$('pages').hidden=!carsSelected;
+ const hasTraffic=urban||[9,11,12].includes(level);$('trafficRow').hidden=!hasTraffic;$('density').hidden=!hasTraffic;
+ Array.from($('density').children).forEach((el,i)=>el.textContent=i===0?'Выкл.':trafficCap(level,i)+' авто');
+ updateStreetPedMenu();
+ $('selected').textContent=mapsSelected?tracks[level][0]:spec.name;
+ $('stats').textContent=mapsSelected?tracks[level][1]:spec.mass+' кг  ·  '+spec.kw+' кВт  ·  '+(spec.split===1?'Передний привод':spec.split===0?'Задний привод':'Полный привод');
+ $('tip').textContent=spec.name+'  ·  '+tracks[level][0];
+ $('page').textContent=(pageNo+1)+' / '+Math.ceil(cars.length/9);
+ Array.from($('choices').children).forEach((el,i)=>el.hidden=Math.floor(i/9)!==pageNo);
+ Array.from($('maps').children).forEach((el,i)=>el.dataset.id=String(i+1).padStart(2,'0'));
+ $('hero').textContent=spec.name;$('sub').textContent=spec.type+' · '+spec.kw+' кВт';
+ $('go').textContent='Начать поездку';
 }
-$('prev').onclick=()=>{pageNo=(pageNo+2)%3;paintMenu()}
-$('next').onclick=()=>{pageNo=(pageNo+1)%3;paintMenu()}
-$('mapsTab').onclick=()=>{tab=1;paintMenu()}
-$('carsTab').onclick=()=>{tab=0;pageNo=Math.floor(model/9);paintMenu()}
+function garageTab(n){tab=n;if(n===0)pageNo=Math.floor(model/9);$('menuScroll').scrollTop=0;paintMenu();}
+$('prev').onclick=()=>{pageNo=(pageNo+Math.ceil(cars.length/9)-1)%Math.ceil(cars.length/9);$('menuScroll').scrollTop=0;paintMenu()};
+$('next').onclick=()=>{pageNo=(pageNo+1)%Math.ceil(cars.length/9);$('menuScroll').scrollTop=0;paintMenu()};
+$('mapsTab').onclick=()=>garageTab(1);
+$('carsTab').onclick=()=>garageTab(0);
+$('settingsTab').onclick=()=>garageTab(2);
 
 
 // Subdivide long panels so the same contact field can bend adjoining surfaces.
@@ -3338,8 +3776,8 @@ cars.forEach((c,i)=>{
 
 
 function garage(open){
- if(open)stopReplay();
- menu=open;keys={};document.body.classList.toggle('selecting',open);$('panel').hidden=!open
+ resetCameraView();if(open)stopReplay();
+ menu=open;clearInput();document.body.classList.toggle('selecting',open);$('panel').hidden=!open
  if(!menu){paused=false;$('pause').textContent='Ⅱ';$('note').textContent=''}
  draw()
 }
@@ -3368,9 +3806,9 @@ function applyInterpolated(before,after,clock){
  for(let i=0;i<before.objects.length;i++){let [o,p,q]=before.objects[i],next=after.objects[i];if(next&&next[0]===o){o.position.copy(p).lerp(next[1],k);o.quaternion.copy(q).slerp(next[2],k);}}
  let vals=before.state.map((v,i)=>i===8||i===10?v:mix(v,after.state[i],k));[x,y,z,a,v,u,pitch,follow,damage,rpm,gear,shake]=vals;
 }
-function stopReplay(){if(!replay)return;applyFrame(replay.end);replay=null;streetReplayPeople=null;displayGrip=null;clearInput();replayButton.textContent='Повтор';$('note').textContent=paused?'Пауза':'';}
-replayButton.onclick=()=>{if(replay){stopReplay();return;}if(history.length<2){message('Сначала проедьте немного');return;}capture(true);let end=history[history.length-1],start=history.findIndex(f=>f.time>=crashMark-3);if(crashMark<simClock-9||start<0)start=0;replay={frames:history.slice(start),end,clock:history[start].time,skin:null,aiVersions:new Map(),fragmentObjects:new Set(history.slice(start).flatMap(f=>f.fragments.map(r=>r[0])))};replayButton.textContent='Стоп';keys={};};
-let oldKey=onkeydown;onkeydown=e=>{if(e.code==='KeyV'&&!menu&&!e.repeat){replayButton.click();return;}oldKey(e);};
+function stopReplay(){if(!replay)return;clearCameraPointers();applyFrame(replay.end);replay=null;streetReplayPeople=null;displayGrip=null;clearInput();replayButton.textContent='Повтор';$('note').textContent=paused?'Пауза':'';}
+replayButton.onclick=()=>{if(replay){stopReplay();return;}if(history.length<2){message('Сначала проедьте немного');return;}clearCameraPointers();capture(true);let end=history[history.length-1],start=history.findIndex(f=>f.time>=crashMark-3);if(crashMark<simClock-9||start<0)start=0;replay={frames:history.slice(start),end,clock:history[start].time,skin:null,aiVersions:new Map(),fragmentObjects:new Set(history.slice(start).flatMap(f=>f.fragments.map(r=>r[0])))};replayButton.textContent='Стоп';clearInput();};
+let oldKey=onkeydown;onkeydown=e=>{if(e.code==='KeyV'&&!menu&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName||'')){replayButton.click();return;}oldKey(e);};
 // Roadway improvements share exact coordinates with pedestrian navigation and signals.
 const roadCrosswalks={0:[],11:[],12:[]};
  const roadStopOffsets={town:14,ukZ:15.2,ukX:18.1,ukSecondaryX:12.2};
@@ -4596,7 +5034,7 @@ function updateStreetPeopleView(){
  else{root.visible=false;if(root.parent===S)S.remove(root);}
 }
 function updateStreetPedMenu(){
- $('pedMenu').hidden=!tab||!streetPedMap();
+ $('pedMenu').hidden=tab!==2||!streetPedMap();
  $('pedToggle').textContent=streetPedEnabled?'Пешеходы: вкл.':'Пешеходы: выкл.';
  $('pedToggle').classList.toggle('sel',streetPedEnabled);
 }
