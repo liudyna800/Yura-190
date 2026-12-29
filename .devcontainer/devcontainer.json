@@ -1,6 +1,0 @@
-{
-  "name": "Yura 190 — Codex cloud PC",
-  "image": "mcr.microsoft.com/devcontainers/universal:2",
-  "postCreateCommand": "curl -fsSL https://chatgpt.com/codex/install.sh | sh && codex --version",
-  "customizations": { "vscode": { "extensions": [] } }
-}
