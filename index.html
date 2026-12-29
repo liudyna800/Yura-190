@@ -1768,9 +1768,11 @@ function buildSolarisBody(root) {
   // Half-round arch above the axle. The lower sweep extends to the sill on both
   // sides of the circle rather than placing a dark wheel decal over solid metal.
   function archEdge(z,sill){
-    const dz=Math.min(Math.abs(z+1.46),Math.abs(z-1.46)),radius=.485;
-    if(dz<=radius) return .39+Math.sqrt(Math.max(0,radius*radius-dz*dz));
-    if(dz<.555){let f=smooth((dz-radius)/(.555-radius));return .39+(sill-.39)*f;}
+    // Elliptical wheel opening follows the actual .31 m tyre after body scaling.
+    // The former .485 circular opening left an approximately 20 cm gap.
+    const dz=Math.min(Math.abs(z+1.46),Math.abs(z-1.46)),radius=.39;
+    if(dz<=radius) return .39+.35*Math.sqrt(Math.max(0,1-(dz/radius)**2));
+    if(dz<.46){let f=smooth((dz-radius)/(.46-radius));return .39+(sill-.39)*f;}
     return sill;
   }
   const zgrid=[];
@@ -1779,7 +1781,7 @@ function buildSolarisBody(root) {
   // Exact passenger-opening bulkhead stations prevent partial quads across the cabin.
   zgrid.push(-1.13,1.48);
   // Extra sampling at the genuine open rim corners avoids faceting.
-  for(let c of [-1.46,1.46])for(let dz of [-.555,-.535,-.505,-.485,-.47,-.45,.45,.47,.485,.505,.535,.555])zgrid.push(c+dz);
+  for(let c of [-1.46,1.46])for(let dz of [-.46,-.44,-.42,-.40,-.39,-.385,-.37,-.32,.32,.37,.385,.39,.40,.42,.44,.46])zgrid.push(c+dz);
   zgrid.sort((a,b)=>a-b);
   const zs=zgrid.filter((v,i)=>i===0||Math.abs(v-zgrid[i-1])>1e-5);
   // Trace from the left sill across the hood/deck crown, mirrored around x=0.
@@ -1789,6 +1791,8 @@ function buildSolarisBody(root) {
     [.998,.82],[.976,.94],[.946,1],
     [.902,1.1],[.810,1.2],[.650,1.3],[.420,1.4],[.20,1.5],[0,1.6]
   ];
+  // Keep the lip close to the widest fender instead of rolling inward by 10%.
+  function archWidthFactor(z,xf,v){let d=Math.min(Math.abs(z+1.46),Math.abs(z-1.46)),a=clamp((.46-d)/.07,0,1)*clamp(1-v/.19,0,1);return mix(xf,.985,a);}
   const n=profile.length*2-1,vertices=[],indices=[];
   for(let z of zs){
     let [w,deck,shoulder,sill]=sample(z);
@@ -1798,7 +1802,7 @@ function buildSolarisBody(root) {
     // Narrow lift of the character line toward the rear quarter.
     const sideSpan=shoulder-lower;
     function emit(k,s){
-      let [xf,v]=profile[k],x=s*w*xf,y;
+      let [xf,v]=profile[k],x=s*w*archWidthFactor(z,xf,v),y;
       if(v<=1)y=lower+sideSpan*v;
       else {
         let q=(v-1)/.6;
@@ -1843,6 +1847,14 @@ function buildSolarisBody(root) {
   floor.setAttribute('position',new T.Float32BufferAttribute(floorVerts,3));floor.setIndex(floorIndices);floor.computeVertexNormals();
   const underMat=new T.MeshStandardMaterial({color:0x292d32,roughness:.92,metalness:.15,side:T.DoubleSide});
   const floorMesh=mesh(floor,underMat,0,0,0,root);floorMesh.name='Solaris recessed underfloor';
+  // Curved recessed wheel-well liners give proper depth to all four openings.
+  const linerMaterial=new T.MeshStandardMaterial({color:0x252a2e,roughness:.94,side:T.DoubleSide});
+  for(let side of [-1,1])for(let center of [-1.46,1.46]){
+    const pos=[],ix=[],steps=28;
+    for(let k=0;k<=steps;k++){let a=-Math.PI/2+Math.PI*k/steps,z=center+.39*Math.sin(a),y=.39+.35*Math.cos(a),w=sample(z)[0];pos.push(side*w*.985,y,z,side*w*.78,y+.018,z);}
+    for(let k=0;k<steps;k++){let i=k*2;ix.push(i,i+2,i+1,i+1,i+2,i+3);}
+    let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(ix);g.computeVertexNormals();let m=mesh(g,linerMaterial,0,0,0,root);m.name='Solaris recessed wheel well liner';
+  }
   // Recessed panel joints follow the exact loft rather than floating beside it.
   // Small closed tubular strips remain part of the same deformable body group.
   function shellPoint(z,v,side,raise=0,top=false){
@@ -1850,7 +1862,7 @@ function buildSolarisBody(root) {
     shoulder=Math.max(shoulder,lower+.018);deck=Math.max(deck,shoulder+.045);
     let k=0;while(k<profile.length-2&&v>profile[k+1][1])k++;
     const a=profile[k],b=profile[k+1],t=Math.max(0,Math.min(1,(v-a[1])/(b[1]-a[1]))),xf=a[0]+(b[0]-a[0])*t;
-    let x=side*w*xf,y;
+    let x=side*w*archWidthFactor(z,xf,v),y;
     if(v<=1)y=lower+(shoulder-lower)*v;
     else{const q=(v-1)/.6;y=shoulder+(deck-shoulder)*Math.sin(q*Math.PI/2)+.012*(1-xf*xf)*Math.sin(q*Math.PI);}
     return new T.Vector3(x+(top?0:side*raise),y+(top?raise:0),z);
@@ -2658,7 +2670,7 @@ function tickTrailer(t){if(spec.heavy!=='truck'||!trailerRig.visible)return;let 
  for(let w of truckWheels)if(w.trailer){w.p.position.set(wheelX(w)-w.s*min(.24,w.harm*.12),spec.r-min(.13,w.harm*.08),(w.z+.61)*spec.length);w.p.rotation.z=w.harm*w.s*.25;if(w.p.visible){w.rotor.rotation.x-=(trailerVX*sin(trailerHeading)-trailerVZ*cos(trailerHeading))*t/spec.r;if(p.y<.2)wearTyre(w,hypot(trailerVX,trailerVZ),trailerVX*cos(trailerHeading)+trailerVZ*sin(trailerHeading),0,t);}}
 }
 function heavyVariant(){return spec.heavy==='bus'?2:spec.heavy==='truck'?3:model===21?1:0;}
-function wheelX(w){return w.s*.956*(spec.width||1);}
+function wheelX(w){return w.s*(model===21&&!spec.heavy?.84:.956)*(spec.width||1);}
 function applySolarisVisuals(){
  const active=model===21;
  solaris.visible=active;

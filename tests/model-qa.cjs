@@ -115,4 +115,9 @@ check('All available maps drive and render with the new sedan in both qualities'
 check('Traffic and map attachments retain exact defaults after model changes',()=>{
  for(let quality of ['hd','weak'])for(let l of baseline?[0,9,11]:[0,9,11,12]){config(21,quality,l);assert.equal(run(`(level===0?fleet:level===9?highwayTraffic:level===11?ukFleet:eastFleet).filter(o=>o.p.visible&&o.p.parent).length`),4);run('reset()');assert.equal(run(`(level===0?fleet:level===9?highwayTraffic:level===11?ukFleet:eastFleet).filter(o=>o.p.visible&&o.p.parent).length`),4);}
 });
+check('Solaris tyre clearance and lateral fit within the four wheel wells',()=>{
+ if(baseline)return;config(21,'weak',2);run('reset()');
+ const fit=JSON.parse(run(`JSON.stringify((()=>{car.updateMatrixWorld(true);let liners=[];solarisBodyRoot.traverse(m=>{if(m.name==='Solaris recessed wheel well liner')liners.push(m)});return regularWheels.map(w=>{let b=new T.Box3().setFromObject(w.p);let liner=liners.find(m=>{let a=m.geometry.attributes.position;return sign(a.getX(0))===w.s&&sign(a.getZ(a.count-2))===sign(w.z)});let a=liner.geometry.attributes.position,top=new V().fromBufferAttribute(a,28);liner.localToWorld(top);let tyreOuter=w.s>0?b.max.x:b.min.x;return {side:w.s,axle:w.z,archGap:top.y-b.max.y,lateralGap:w.s*(top.x-tyreOuter),groundY:b.min.y};});})())`));
+ assert.equal(fit.length,4);assert.ok(fit.every(w=>w.archGap>.025&&w.archGap<.09&&w.lateralGap>-.025&&w.lateralGap<.08&&Math.abs(w.groundY)<.025),JSON.stringify(fit));return fit;
+});
 console.log('QA SUMMARY',JSON.stringify({testGroups:tests,failures:failed,baseline,renderer:'mock; actual Three.js geometry and physics'}));process.exitCode=failed?1:0;
