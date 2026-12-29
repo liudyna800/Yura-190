@@ -475,6 +475,122 @@ for(let [name,type,color,length,height,r,mass,kw,split,grip] of newCars)cars.pus
 cars.push({name:"Hyundai Solaris 2011",type:"Седан · I поколение · 1.6",color:0xb8bec6,width:.89,length:.94,height:1.04,r:.31,mass:1135,kw:90,split:1,grip:1.08})
 cars.push({name:'Міський автобус',type:'Автобус · 12 м',heavy:'bus',color:0xf2c52c,width:1.26,length:2.60,height:2.04,r:.51,mass:12500,kw:220,split:0,grip:.94,wheelbase:6.1,top:28})
 cars.push({name:'Дальнобой',type:'Фура · тягач и полуприцеп',heavy:'truck',color:0x2d689f,width:1.27,length:3.34,height:2.09,r:.54,mass:18000,kw:360,split:0,grip:.90,wheelbase:4.5,top:32})
+
+// Physical units: kg, kW, N*m, rad/s, metres, m/s; ratios include final drive separately.
+// Compact cars / sedans, performance engines, turbo diesel and an EV have independent gearing.
+const transmissionPresets={
+ sedan:[3.62,1.96,1.29,.97,.77,.65],sport:[3.10,2.10,1.52,1.19,.96,.79],
+ rally:[3.15,2.16,1.64,1.30,1.04,.85],utility:[4.10,2.37,1.53,1.00,.76,.61],
+ van:[4.40,2.55,1.60,1.15,.89,.72],heavy:[5.62,3.76,2.49,1.66,1.28,1,.80,.64],
+ truck:[10.7,7.63,5.54,4.15,3.17,2.40,1.84,1.40,1.12,.90,.73,.59],
+ solaris:[3.615,1.962,1.257,.951,.778],ev:[1]
+};
+// gear set, final drive, idle, peak-power rpm, redline, drag area m², Crr, governed km/h, reverse km/h.
+const drivetrainRows=[
+ ['sport',3.73,850,6100,6900,.67,.013,260,38], // Iskra
+ ['sport',3.72,900,7000,8000,.62,.013,310,40],
+ ['utility',3.42,700,4200,4800,1.04,.018,195,28],
+ ['sedan',4.12,750,5900,6500,.66,.012,185,32],
+ ['sport',3.45,760,5800,6700,.87,.014,270,37],
+ ['utility',3.73,650,4000,4600,1.20,.017,190,28],
+ ['sport',3.60,800,5900,6800,.84,.014,260,36],
+ ['sport',3.44,900,7600,8450,.69,.013,330,40],
+ ['sedan',3.83,750,5800,6600,.70,.012,220,34],
+ ['rally',4.30,850,6400,7500,.78,.016,235,32],
+ ['utility',4.10,650,4100,4900,1.50,.025,170,26],
+ ['ev',8.70,0,11000,16000,.68,.012,245,34],
+ ['sport',4.10,850,6200,7400,.78,.016,255,38],
+ ['van',4.10,700,3900,4600,1.40,.017,160,26],
+ ['sport',3.63,750,6000,6900,.79,.014,280,36],
+ ['sedan',4.32,750,5800,6400,.60,.012,166,29],
+ ['utility',4.56,750,5000,6000,1.90,.035,165,24],
+ ['sport',3.88,950,7600,8800,.72,.017,305,38],
+ ['utility',3.90,700,4000,4700,1.15,.018,185,28],
+ ['sport',3.35,1000,7900,9200,.75,.015,355,42],
+ ['sedan',3.92,750,5700,6500,.73,.013,205,32],
+ ['solaris',4.267,750,6300,6650,.65,.011,190,31], // 1.6 90 kW 
+ ['heavy',4.25,620,2200,2550,5.8,.010,100,20],
+ ['truck',3.08,600,1900,2300,6.5,.009,115,18]
+];
+cars.forEach((c,i)=>{
+ const [kind,final,idle,peak,red,cda,crr,top,reverse]=drivetrainRows[i];
+ const diesel=kind==='utility'&&peak<4500||kind==='van'||kind==='heavy'||kind==='truck';
+ c.drivetrain={kind,ratios:transmissionPresets[kind],final,idle,peak,red,cda,crr,top:top/3.6,reverse:reverse/3.6,
+  efficiency:kind==='ev'?.92:c.heavy?.86:.89,diesel,
+  // Use separate reverse gearing; truck's low first reverse deliberately slower.
+  reverseRatio:kind==='solaris'?3.583:kind==='truck'?7.8:kind==='heavy'?4.9:kind==='ev'?1:transmissionPresets[kind][0]*.87};
+});
+let powertrainPedal=0,powertrainDemand=0;
+function powertrainReset(){
+ powertrainPedal=powertrainDemand=0; shift=0;gear=1;rpm=spec.drivetrain.idle;
+}
+function engineTorque(spec,rpm){
+ const d=spec.drivetrain, power=spec.kw*1000;
+ if(d.kind==='ev'){
+  // Electric constant torque region, then constant power.
+  return Math.min(power/(d.peak*.48*Math.PI/30),power/Math.max(1,rpm*Math.PI/30));
+ }
+ const x=rpm/d.peak;
+ const curve=d.diesel?[[0,.58],[.34,.83],[.56,1.18],[.78,1.14],[1,1],[1.15,.61],[1.4,0]]
+  :[[0,.55],[.26,.73],[.48,.94],[.68,1.12],[.85,1.08],[1,1],[1.16,.78],[1.4,.12]];
+ let scale=curve[curve.length-1][1];
+ for(let i=1;i<curve.length;i++){if(x<=curve[i][0]){const a=curve[i-1],b=curve[i];scale=a[1]+(b[1]-a[1])*Math.max(0,(x-a[0])/(b[0]-a[0]));break}}
+ return power/(d.peak*Math.PI/30)*scale;
+}
+function shaftRPM(spec,speed,ratio){
+ return Math.abs(speed)/Math.max(.1,spec.r)*ratio*spec.drivetrain.final*30/Math.PI;
+}
+function updatePowertrain(t,velocity,gas,brake,hand){
+ const d=spec.drivetrain, demand=brake||hand?0:gas, velocityAbs=Math.abs(velocity), reversing=velocity<-.18||demand<0&&velocity<.18;
+ powertrainDemand=demand;
+ const response=d.kind==='ev'?14:spec.heavy?3.8:6.5;
+ powertrainPedal=demand===0?0:powertrainPedal+(demand-powertrainPedal)*(1-Math.exp(-response*t));
+ if(demand&&Math.sign(powertrainPedal)!==Math.sign(demand))powertrainPedal=0;
+ shift=Math.max(0,shift-t);
+ if(reversing||d.kind==='ev')gear=1;
+ else {
+  gear=Math.max(1,Math.min(d.ratios.length,Math.round(gear)||1));
+  const coupled=shaftRPM(spec,velocityAbs,d.ratios[gear-1]),throttle=Math.abs(powertrainPedal);
+  const up=d.peak*(d.diesel?.81:.69)+(d.red*.955-d.peak*(d.diesel?.81:.69))*throttle;
+  const down=d.peak*(d.diesel?.44:.30)+(d.peak*(d.diesel?.67:.57)-d.peak*(d.diesel?.44:.30))*throttle;
+  if(!shift&&gear<d.ratios.length&&coupled>up){gear++;shift=spec.heavy?.34:.23;}
+  else if(!shift&&gear>1&&coupled<down&&shaftRPM(spec,velocityAbs,d.ratios[gear-2])<d.red*.91){gear--;shift=spec.heavy?.29:.18;}
+ }
+ const ratio=reversing?d.reverseRatio:d.ratios[gear-1];
+ const coupled=shaftRPM(spec,velocityAbs,ratio);
+ // Slip is allowed only in the low-speed clutch/torque-converter range, never all gears at speed.
+ const launch=d.kind==='ev'?0:Math.abs(powertrainPedal)*(d.diesel?d.peak*.62:d.peak*.37);
+ const target=engineGone?0:Math.max(d.idle,Math.min(d.red,coupled+Math.max(0,launch-coupled)*(gear===1||reversing?1:0)));
+ rpm=rpm+(target-rpm)*(1-Math.exp(-t*(d.kind==='ev'?17:9)));
+}
+function powertrainDrive(velocity,brake,hand){
+ const d=spec.drivetrain;
+ if(engineGone||damage>=100||brake||hand||!powertrainDemand||Math.abs(powertrainPedal)<.001)return 0;
+ const dir=Math.sign(powertrainDemand),speed=Math.abs(velocity),ratio=dir<0?d.reverseRatio:d.ratios[Math.max(0,gear-1)];
+ if(velocity*dir<-.18)return 0;
+ const measured=shaftRPM(spec,speed,ratio),floor=d.kind==='ev'?0:d.peak*(d.diesel?.58:.36);
+ const effective=Math.max(d.idle,measured,floor);
+ const torque=engineTorque(spec,effective),a=torque*ratio*d.final*d.efficiency/(spec.mass*Math.max(.1,spec.r));
+ // Top-speed limiter is smooth (power tapers before cutout); no infinite launch power.
+ const limit=dir<0?d.reverse:d.top,limitFactor=Math.max(0,Math.min(1,(limit-speed)/Math.max(.7,limit*.035)));
+ const revFactor=Math.max(0,Math.min(1,(d.red-measured)/Math.max(100,d.red*.045)));
+ const transmission=shift?0:1;
+ return Math.sign(powertrainPedal)*Math.abs(powertrainPedal)*Math.min(a,1000*spec.kw*d.efficiency/(spec.mass*Math.max(2,speed)))*limitFactor*revFactor*transmission*Math.max(0,1-damage*.007);
+}
+function powertrainResistance(velocity,gas,hand){
+ const d=spec.drivetrain,speed=Math.abs(velocity);
+ if(speed<.003)return 0;
+ const aero=0.5*1.225*d.cda*speed*speed/spec.mass;
+ const rolling=9.81*d.crr*(spec.heavy?1:.98);
+ const coasting=(!gas&&!hand&&!engineGone?d.kind==='ev'?.30:d.diesel?.24:.35:0)*Math.min(1,speed*.21);
+ return Math.sign(velocity)*Math.min(speed*10,aero+rolling+coasting+(damage>=100?2.5:0));
+}
+function powertrainLimit(velocity){
+ const d=spec.drivetrain;
+ // Hard safety clamp remains above the gradual governor to allow downhill/collision overspeed.
+ return Math.max(-d.reverse*1.075,Math.min(d.top*1.075,velocity));
+}
+
 let race=false,model=0,spec=cars[0],menu=false,lap=1,elapsed=0,best=0,gate=1,nearest=0,started=false,off=false
 let curve=new T.CatmullRomCurve3([[-72,62],[-72,-22],[-65,-99],[-21,-126],[46,-119],[77,-80],[64,-37],[19,-10],[17,22],[69,53],[70,103],[23,129],[-42,123],[-70,99]].map(([x,z])=>new V((x+72)*8-72,0,(z-62)*8+62)),true)
 curve.arcLengthDivisions=4096;const N=3072,path=curve.getSpacedPoints(N),normals=path.map((p,i)=>{let t=curve.getTangentAt(i/N);return new V(-t.z,0,t.x).normalize()})
@@ -1416,7 +1532,31 @@ function releaseDrivingPointer(id){
 function clearInput(){
  for(const id of Array.from(drivingPointers.keys()))releaseDrivingPointer(id);
  if(wheelPointer)releaseDrivingPointer(wheelPointer.id);
- keyboardDown.clear();keys={};wheelTarget=0;wheelDisplay(0);
+ keyboardDown.clear();keys={};wheelTarget=0;wheelDisplay(0);resetBrakeSystem();
+}
+// Service-brake pressure and handbrake lock have independent response times.
+let brakePressure=0,rearLock=0,brakeDirection=0,brakeHoldTime=0;
+function resetBrakeSystem(){brakePressure=rearLock=brakeDirection=brakeHoldTime=0;}
+function resolveBrakeCommand(raw,speed,lateral,dt){
+ // W/S retain dual accelerator/brake/reverse semantics. No motor torque
+ // against a moving vehicle; shifting direction requires near standstill.
+ let requested=raw.throttle,dir=sign(requested),braking=raw.brake;
+ if(raw.hand||!dir){brakeDirection=0;brakeHoldTime=0;requested=0;}
+ else if(speed*dir<-.12){
+  braking=true;requested=0;brakeDirection=dir;brakeHoldTime=.24;
+ }else if(brakeDirection===dir&&brakeHoldTime>0){
+  if(abs(speed)<.14&&abs(lateral)<.65)brakeHoldTime=max(0,brakeHoldTime-dt);
+  if(brakeHoldTime>0){braking=true;requested=0;}
+  else brakeDirection=dir;
+ }else if(dir<0&&abs(speed)<.14){
+  // A fresh reverse selection pauses briefly even when initially parked.
+  if(brakeDirection!==-1){brakeDirection=-1;brakeHoldTime=.24;}
+  if(brakeHoldTime>0){braking=true;requested=0;}
+ }else{brakeDirection=0;brakeHoldTime=0;}
+ if(braking)requested=0;
+ brakePressure=mix(brakePressure,braking?1:0,1-Math.exp(-dt/(braking?.095:.053)));
+ rearLock=mix(rearLock,raw.hand?1:0,1-Math.exp(-dt/(raw.hand?.075:.085)));
+ return {...raw,throttle:requested,brake:braking};
 }
 function driveCommands(speed){
  const forward=!!(keys.KeyW||keys.ArrowUp),back=!!(keys.KeyS||keys.ArrowDown),hand=!!keys.Space;
@@ -1516,9 +1656,9 @@ function reset(){
 
  cleanCrash(); lap=1;elapsed=nearest=0;gate=1;started=off=false
  upright()
- body.rotation.set(0,0,0)
+ resetSuspension();body.rotation.set(0,0,0)
  for(let w of wheels){w.rotor.rotation.x=0;w.p.rotation.y=0}
- x=y=v=u=vy=a=yaw=pitch=roll=damage=air=shake=follow=notice=steer=bob=spring=spin=slip=gas=0;z=race?72:115;x=race?-72:0;gear=1;rpm=850;if(urban){x=2.4;z=65}initTraffic()
+ x=y=v=u=vy=a=yaw=pitch=roll=damage=air=shake=follow=notice=steer=bob=spring=spin=slip=gas=0;z=race?72:115;x=race?-72:0;powertrainReset();if(urban){x=2.4;z=65}initTraffic()
  if(level===9){x=3.4;z=180;for(let [i,o] of highwayTraffic.entries()){o.p.visible=trafficEnabled(9,i);if(o.skin)restore(o.skin);o.p.traverse(m=>m.visible=true);o.p.visible=trafficEnabled(9,i);o.cabDamage=0;o.split=false;o.skinRev=0;o.replayCache=null;o.broken=false;o.speed=o.top;o.kx=o.turn=0;o.kz=o.dir*o.speed;o.p.position.set(o.dir>0?-3.4:3.4,0,o.start);o.p.rotation.y=o.dir>0?pi:0;}}if(level===11){x=3.5;z=398;resetUk();}if(level===12){x=3.5;z=165;resetEast();}if(level===8)x=43;if(level===5)x=8;resetTrailer();syncTrafficRoots();streetPedReset()
  $('note').textContent=''
 
@@ -1542,15 +1682,40 @@ function hit(speed,nx,nz,offset=0){
 }
 let smokeGeo=new T.IcosahedronGeometry(.2,1),rubber=new T.MeshBasicMaterial({color:0x26242a})
 // Sample the actual street surface under each contact patch, rather than treating every city as flat y=0.
+// Suspension state uses metres, radians and seconds. Relative body heave is
+// sprung; wheel contact patches remain unsprung and follow sampled terrain.
+let suspensionLateral=0,suspensionPitch=0,suspensionPitchRate=0,suspensionRollRate=0,suspensionFloor=null;
+let streetGradePitch=0,streetGradeRoll=0;
+function resetSuspension(){suspensionLateral=suspensionPitch=suspensionPitchRate=suspensionRollRate=streetGradePitch=streetGradeRoll=0;suspensionFloor=null;}
 function hasStreetSupport(){return level===0||level===9||level===11||level===12;}
+function suspensionStep(t,gradePitch,gradeRoll,grounded){
+ // Passenger suspensions ~1.7–2 Hz, loaded heavy chassis ~1.3 Hz;
+ // angular damping suppresses one-frame snapping and post-kerb oscillation.
+ const heavy=!!spec.heavy,heaveHz=heavy?8.3:11.5,angleHz=heavy?7.3:10.2;
+ spring+=(-heaveHz*heaveHz*bob-2*.72*heaveHz*spring)*t;
+ bob=clamp(bob+spring*t,heavy?-.20:-.16,heavy?.20:.16);
+ let rollTarget=grounded?clamp(gradeRoll+suspensionLateral*(heavy?.016:.0105)*Math.sqrt(spec.height),heavy?-.24:-.20,heavy?.24:.20):0;
+ let pitchTarget=grounded?clamp(gradePitch+lastAccel*(heavy?.009:.0067),-.18,.18):0;
+ // Body pitch is relative to the car root, which already tracks terrain slope.
+ suspensionRollRate+=(angleHz*angleHz*(rollTarget-roll)-2*.69*angleHz*suspensionRollRate)*t;
+ suspensionPitchRate+=(angleHz*angleHz*(pitchTarget-suspensionPitch)-2*.72*angleHz*suspensionPitchRate)*t;
+ roll=clamp(roll+suspensionRollRate*t,-.26,.26);
+ suspensionPitch=clamp(suspensionPitch+suspensionPitchRate*t,-.21,.21);
+}
 function wheelStreetFloor(sn,cs){
- let total=0,n=0;for(let w of wheels){
+ let total=0,n=0,fx=0,fz=0,fh=0,fn=0,rz=0,rh=0,rn=0,lx=0,lh=0,ln=0,rx=0,rrh=0,rnSide=0;
+ for(let w of wheels){
   if(w.trailer)continue;
   const wx=wheelX(w),wz=w.z*spec.length;
   const support=streetSupportHeight(level,x+wx*cs-wz*sn,z+wx*sn+wz*cs);
   w.streetSupport=Number.isFinite(support)?support:0;
-  if(w.p.visible){total+=w.streetSupport;n++;}
+  if(!w.p.visible)continue;
+  const h=w.streetSupport;total+=h;n++;
+  if(w.steering??w.z<0){fz+=wz;fh+=h;fn++;}else{rz+=wz;rh+=h;rn++;}
+  if(w.s<0){lx+=wx;lh+=h;ln++;}else{rx+=wx;rrh+=h;rnSide++;}
  }
+ streetGradePitch=fn&&rn?Math.atan2(fh/fn-rh/rn,Math.max(.5,rz/rn-fz/fn)):0;
+ streetGradeRoll=ln&&rnSide?Math.atan2(rrh/rnSide-lh/ln,Math.max(.5,rx/rnSide-lx/ln)):0;
  return n?total/n:streetSupportHeight(level,x,z);
 }
 function settleStreetTrailer(t){
@@ -1567,7 +1732,7 @@ function settleStreetTrailer(t){
  if(trailerAttached&&air>0){q.y=y;return;}
  q.y=trailerAttached?ground:max(ground,q.y-4*t);
  if(abs(q.y-ground)<.03)for(let w of truckWheels)if(w.trailer&&w.p.visible)
-   w.p.position.y+=clamp(w.streetSupport-ground,-.30,.30);
+   w.p.position.y=spec.r-min(.13,w.harm*.08)+clamp(w.streetSupport-q.y,-.30,.30);
 }
 function updateStreetTrafficFloor(){
  const list=level===0?fleet:level===9?highwayTraffic:level===11?ukFleet:eastFleet;
@@ -1575,25 +1740,90 @@ function updateStreetTrafficFloor(){
   const q=o.p.position;q.y=streetSupportHeight(level,q.x,q.z);
  }
 }
+
+// Chassis coordinates: forward v, right u, positive yaw turns right.
+// Forces are divided by vehicle mass (m/s²); distances in metres, angles radians.
+function chassisWheelbase(s){return s.wheelbase||2.92*s.length;}
+function chassisFrontShare(s){return s.heavy==='bus'?.43:s.heavy==='truck'?.40:s.split>=.82?.60:s.split<=.18?.49:.54;}
+function chassisSteeringAngle(s,speed,grip,command){
+ const wheelbase=chassisWheelbase(s),lock=s.heavy?.58:.57;
+ // Match accessible keyboard/wheel range to a nearly constant lateral acceleration at speed.
+ // Full lock remains available during parking, high speed full input is deliberately limited.
+ const ay=(s.heavy?4.15:7.10)*clamp(Math.sqrt(grip),.56,1.12);
+ const limit=Math.atan(wheelbase*ay/(speed*speed+wheelbase*ay/Math.tan(lock)));
+ return clamp(command,-1,1)*limit;
+}
+function chassisTyre(sideVelocity,rollingVelocity,normalLimit,longForce,stiffness){
+ // Regularized slip angle prevents division by zero at a stop. Friction circle shares
+ // available adhesion between longitudinal drive/brake and lateral cornering.
+ const alpha=Math.atan2(-sideVelocity,Math.sqrt(rollingVelocity*rollingVelocity+2.7*2.7));
+ const available=Math.sqrt(max(0,normalLimit*normalLimit-longForce*longForce));
+ // Progressive saturation, slight force falloff only at large sliding angles.
+ return available*Math.tanh(stiffness*alpha)*(1-.13*clamp((abs(alpha)-.24)/.85,0,1));
+}
+function chassisIntegrate(dt,s,forward,side,turnRate,angle,frontMax,rearMax,df,dr,resistance,braking,hand,lock=hand?1:0){
+ const wheelbase=chassisWheelbase(s),frontShare=chassisFrontShare(s);
+ const lf=wheelbase*(1-frontShare),lr=wheelbase*frontShare;
+ const inertia=wheelbase*wheelbase*(s.heavy?.235:.224); // Iz/m, m²
+ const sd=sin(angle),cd=cos(angle),n=max(1,Math.ceil(dt*150)),h=dt/n;
+ const stiffness=s.heavy?8.8:10.8;
+ let fx=0,front=0,rear=0,frontSlip=0,rearSlip=0,ay=0,axSum=0;
+ for(let i=0;i<n;i++){
+  const fLocal=side+lf*turnRate;
+  frontSlip=fLocal*cd-forward*sd;
+  rearSlip=side-lr*turnRate;
+  const frontRoll=forward*cd+fLocal*sd;
+  const fy=chassisTyre(frontSlip,frontRoll,frontMax,df,stiffness);
+  // Rear slightly greater normalized cornering stiffness gives normal road cars mild understeer.
+  // Progressive handbrake assist meters rear brake pressure if sideslip or
+  // rotation is excessive. It releases longitudinal load to recover lateral grip
+  // (rather than teleporting or forcibly setting the yaw rate).
+  const sideslip=abs(Math.atan2(side,abs(forward)+.3));
+  const horizontalSpeed=Math.hypot(forward,side);
+  const speedAssist=.84*clamp((horizontalSpeed-5)/15,0,1)+.12*clamp((horizontalSpeed-20)/7,0,1);
+  const recovery=max(speedAssist,clamp((sideslip-.045)/.19,0,1),clamp((abs(turnRate)-.32)/.48,0,1))*lock;
+  const meteredDr=dr*(1-.80*recovery),effectiveLock=lock*(1-.92*recovery);
+  const restoredRearMax=rearMax*(1-.28*effectiveLock)/max(.72,1-.28*lock);
+  const ryFree=chassisTyre(rearSlip,forward,restoredRearMax,meteredDr,stiffness*1.12);
+  // A locked wheel's sliding friction opposes the *vector* of contact-patch motion.
+  // With growing lateral slip the rear brake loses some longitudinal force and
+  // gains lateral resistance, rather than becoming an axis with no yaw resistance.
+  const rearMotion=Math.hypot(forward,rearSlip,1.25);
+  const lockedFx=-rearMax*.96*forward/rearMotion,lockedFy=-rearMax*.96*rearSlip/rearMotion;
+  const actualDr=mix(meteredDr,lockedFx,effectiveLock),ry=mix(ryFree,lockedFy,effectiveLock);
+  front=fy*cd+df*sd;rear=ry;ay=front+rear;
+  fx=df*cd-fy*sd+actualDr-resistance;
+  const old=forward;
+  let newYaw=turnRate+(lf*front-lr*rear)/inertia*h;
+  // Integrate body-frame relative rotation exactly to avoid creating kinetic energy
+  // in long drifts, spinouts, reverse steering and lower physics rates.
+  const delta=(newYaw+turnRate)*.5*h,cs=cos(delta),sn=sin(delta);
+  const vf=forward+fx*h,uf=side+ay*h;
+  forward=vf*cs+uf*sn;side=uf*cs-vf*sn;turnRate=newYaw;
+  if((braking||hand)&&old*forward<0&&abs(side)<.65&&abs(turnRate)<.5)forward=0;
+  axSum+=fx;
+ }
+ return {v:forward,u:side,yaw:turnRate,front,rear,accel:axSum/n,frontSlip,rearSlip};
+}
+
 function step(t){
  tickStreetPeople(t);
  if(splitDone){debris(t);tickGlass(t);tickTrailer(t);v=u=gas=0;rpm=0;if(splitFocus){x=mix(x,splitFocus.p.position.x,t*4);z=mix(z,splitFocus.p.position.z,t*4);y=max(0,splitFocus.p.position.y-.65);}if(level===9)highwayTick(t);else if(level===11)ukTick(t);else if(level===12)eastTick(t);else if(urban)traffic(t);$('note').textContent='КУЗОВ РАЗОРВАН · R — восстановить';return;}
  dummyImpulse*=Math.exp(-t*5);for(let d of dummyRigs){d.torso.rotation.x=-dummyImpulse*.48+pitch*.18;d.head.rotation.x=-dummyImpulse*.26;d.torso.rotation.z=roll*.5;}
- updateLattice(t);debris(t); const command=driveCommands(v);gas=command.throttle
+ updateLattice(t);debris(t); const command=resolveBrakeCommand(driveCommands(v),v,u,t);gas=command.throttle
  tickGlass(t)
  smokeClock+=t;if(damage>58&&smokeClock>.13&&dust.length<(weakMode?8:75)){smokeClock=0;let q=mesh(smokeGeo,new T.MeshBasicMaterial({color:damage>85?0x555c60:0xc4c6c7,transparent:true,opacity:.45,depthWrite:false}),x+sin(a)*1.45,y+.85,z-cos(a)*1.45);q.scale.setScalar(1.2);q.castShadow=false;dust.push(q);}
  let {turn,brake,hand}=command,vel=abs(v)
- steer=mix(steer,turn*(.48/(1+.075*vel+.0015*vel*vel)),min(1,t*5.2))
- let ratio=spec.heavy?[0,210,157,113,83,65,48]:[0,395,237,164,124,99,81]
- shift=max(0,shift-t)
- if(!shift&&vel*ratio[gear]>(spec.heavy?2350:6650)&&gear<6){gear++;shift=.17}
- if(!shift&&vel*ratio[gear]<(spec.heavy?1120:3000)&&gear>1){gear--;shift=.13}
- rpm=mix(rpm,engineGone?0:clamp(vel*ratio[gear]+(gas&&!brake?(spec.heavy?320:800):0),spec.heavy?650:850,spec.heavy?2600:7300),t*11)
+ const targetSteer=chassisSteeringAngle(spec,hypot(v,u),roadGrip(),turn);
+ // Steering rack has finite angular velocity and self-centering, not an instant rotation.
+ const steerRate=abs(targetSteer)>abs(steer)?(spec.heavy?1.32:2.1):(spec.heavy?1.85:2.65);
+ steer+=clamp((targetSteer-steer)*(1-Math.exp(-t*13)),-steerRate*t,steerRate*t);
+ updatePowertrain(t,v,gas,brake,hand)
  let accel=0
  if(!air){
- let mass=spec.mass,L=spec.wheelbase?spec.wheelbase/2:1.46*spec.length,mu=1.16*spec.grip*roadGrip()
- let drive=engineGone||damage>=100||shift?0:gas*min(gas<0?(spec.heavy?2.1:4.7):spec.heavy?3.7:9.5,1000*spec.kw/(mass*max(vel,6)))*(1-damage*.006)
- let load=clamp(.52-lastAccel*spec.height*.54/(19.62*L),.29,.75)
+ let mass=spec.mass,L=spec.wheelbase?spec.wheelbase/2:1.46*spec.length,mu=clamp(.94*spec.grip,.72,1.12)*roadGrip()
+ let drive=powertrainDrive(v,brake,hand)
+ let load=clamp(chassisFrontShare(spec)-lastAccel*(spec.heavy?.93:.54*spec.height)/(9.81*chassisWheelbase(spec)),.24,.81)
  let frontMax=9.81*mu*load,rearMax=9.81*mu*(1-load)
  let lostFront=0,lostRear=0,pull=0
  for(let w of wheels){
@@ -1605,31 +1835,43 @@ function step(t){
  if(spec.heavy){lostRear*=min(1,2/max(2,wheels.filter(w=>!w.steering).length));pull*=.5;}frontMax*=max(0,1-.47*lostFront)*gearFactors(true);rearMax*=max(0,1-.47*lostRear)*gearFactors(false)
  drive*=max(0,1-spec.split*lostFront*.5-(1-spec.split)*lostRear*.5)*(1-.32*frameDamage)
  yaw+=pull*clamp(v/9,-1,1)*t*.67
- let df=brake?-sign(v)*frontMax*.94:drive*spec.split
- let dr=brake?-sign(v)*rearMax*.94:drive*(1-spec.split)
- if(hand)dr=-sign(v)*rearMax*.97
- let control=1-min(.65,abs(steer)*vel*.32+abs(u)*.065)
- if(!brake){df*=control;if(!hand)dr*=control}
+ // Brake force is an acceleration equivalent of axle force / total mass.
+ // Estimate lateral demand from the contact-patch slip angle and leave
+ // a friction-circle reserve; body tire model uses the remaining grip.
+ let wheelbase=chassisWheelbase(spec),cgRear=wheelbase*chassisFrontShare(spec),cgFront=wheelbase-cgRear;
+ let frontDemand=Math.tanh(abs(Math.atan2(u+cgFront*yaw,max(1.5,vel))-steer*sign(v))/.16);
+ let rearDemand=Math.tanh(abs(Math.atan2(u-cgRear*yaw,max(1.5,vel)))/.16);
+ let fLong=frontMax*.97*Math.sqrt(max(.12,1-.84*frontDemand*frontDemand));
+ let rLong=rearMax*.97*Math.sqrt(max(.12,1-.84*rearDemand*rearDemand));
+ // Four-channel ABS equivalent: regulate peak longitudinal force per axle
+ // instead of arbitrarily locking the wheels. Demand limited by tyre grip
+ // and brake hardware (truck/bus need longer distances).
+ let targetBrake=(spec.heavy?6.35:9.0)*brakePressure,brakeGrip=fLong+rLong;
+ let appliedBrake=min(targetBrake,brakeGrip),frontBrake=brakeGrip>.001?appliedBrake*fLong/brakeGrip:0;
+ let rearBrake=appliedBrake-frontBrake;
+ let driveScale=max(0,1-brakePressure*1.2)*(1-rearLock);
+ let df=clamp(drive*spec.split*driveScale,-fLong,fLong)-sign(v)*frontBrake;
+ let dr=clamp(drive*(1-spec.split)*driveScale,-rLong,rLong)-sign(v)*rearBrake;
+ // Mechanical parking brake deliberately locks rear wheels: kinetic
+ // grip is lower than the peak, front tyres retain steering authority.
+ if(rearLock>.001){rearMax*=1-.28*rearLock;dr=mix(dr,-sign(v)*rearMax*.97,rearLock);}
  df=clamp(df,-frontMax*.98,frontMax*.98);dr=clamp(dr,-rearMax*.98,rearMax*.98)
- function tire(lateral,limit,lon){
- let reserve=Math.sqrt(max(.01,limit*limit-lon*lon))
- return reserve*Math.tanh(lateral*8/max(4,vel))
- }
- let front=tire(steer*v-u-L*yaw,frontMax,df),rear=tire(L*yaw-u,rearMax,dr)
- accel=df+dr-.46*spec.height*v*vel/mass-sign(v)*(.16+(gas?0:.46)+(damage>=100?3:0))-front*sin(steer)
- accel-=sign(v)*min(vel*6,(lostFront+lostRear)*2.8)
- if(spec.heavy==='truck'&&trailerAttached){let loss=0,count=0;for(let w of wheels)if(w.trailer){loss+=(1-wheelTread(w))*.2+(1-wheelCondition(w))*.4+(1-axleCondition(w.z))*.4;count++;}if(count)accel-=sign(v)*min(vel*2,loss/count*1.25);}
-  lastAccel=mix(lastAccel,accel,t*9)
- let old=v
- yaw+=((front*cos(steer)-rear)*.82/(spec.heavy?spec.wheelbase/2.92:spec.length)-yaw*(vel<2?5:hand?.27:1.05))*t
- u+=(front*cos(steer)+rear-v*yaw)*t;v+=(accel+u*yaw)*t
- if(!hand&&damage<75){let stability=(off||level===4?.65:1.65)*(1-damage/100)*Math.sqrt(roadGrip())*(1-.38*frameDamage);u*=Math.exp(-stability*t);}
- if(old*v<0&&(brake||!gas))v=0
- v=clamp(v,spec.heavy?-7:-16,spec.top||110)
- if(vel<.3&&(!gas||brake)&&abs(u)<.4){v=0;u*=.92}
- slip=abs(u-L*yaw)+(hand?vel*.55:0)
- for(let w of wheels)if(!w.trailer){const front=w.steering??w.z<0;wearTyre(w,vel,front?steer*v-u-L*yaw:L*yaw-u,hand&&!front?1:brake?.22:0,t);}
- roll=mix(roll,clamp((front+rear)*.011*spec.height,-.14,.14),t*7)
+
+ // Resistive forces supplied by drivetrain, including rolling resistance and aerodynamic drag.
+ let chassisResistance=typeof powertrainResistance==='function'?powertrainResistance(v,gas,hand):
+  sign(v)*(.16+(gas?0:.46)+(damage>=100?3:0))+.46*spec.height*v*vel/mass;
+ chassisResistance+=sign(v)*min(vel*6,(lostFront+lostRear)*2.8);
+ if(spec.heavy==='truck'&&trailerAttached){let loss=0,count=0;for(let w of wheels)if(w.trailer){loss+=(1-wheelTread(w))*.2+(1-wheelCondition(w))*.4+(1-axleCondition(w.z))*.4;count++;}if(count)chassisResistance+=sign(v)*min(vel*2,loss/count*1.25);}
+ let chassisResult=chassisIntegrate(t,spec,v,u,yaw,steer,frontMax,rearMax,df,dr,chassisResistance,brake||!gas,hand,typeof rearLock==='number'?rearLock:hand?1:0);
+ let front=chassisResult.front,rear=chassisResult.rear,chassisFrontSlip=chassisResult.frontSlip,chassisRearSlip=chassisResult.rearSlip;
+ accel=chassisResult.accel;
+ lastAccel=mix(lastAccel,accel,1-Math.exp(-t*9));
+ v=chassisResult.v;u=chassisResult.u;yaw=chassisResult.yaw;
+ v=typeof powertrainLimit==='function'?powertrainLimit(v):clamp(v,spec.heavy?-7:-16,spec.top||110);
+ if(abs(v)<.14&&(!gas||brake||hand)&&abs(u)<.20&&abs(yaw)<.12){v=0;u=0;yaw=0;}
+ slip=max(abs(chassisFrontSlip),abs(chassisRearSlip))+(hand?abs(v)*.60:0)
+ for(let w of wheels)if(!w.trailer){const front=w.steering??w.z<0;wearTyre(w,vel,front?chassisFrontSlip:chassisRearSlip,hand&&!front?1:brake?.22:0,t);}
+ if(typeof suspensionLateral!=='undefined')suspensionLateral=front+rear;else roll=mix(roll,clamp((front+rear)*.011*spec.height,-.14,.14),t*7)
 
 
 
@@ -1714,13 +1956,22 @@ if(!urban&&race!==!!w.race)continue
  if(level===9)highwayTick(t);if(level===11)ukTick(t);if(level===12)eastTick(t);tickTrailer(t);if((level===9||level===12)&&spec.heavy==='truck'&&!splitDone)highwayResolvePlayerWalls();if(splitDone)return;if(race)updateRace(t)
  if(level===12?(abs(x)>303||abs(z)>203):level===11?(abs(x)>362||z>525||z< -1125):level===9?(abs(x)>115||z>245||z< -3035):urban?max(abs(x),abs(z))>366:race?(x< -235||x>1380||z< -1650||z>785):(abs(x)>101||abs(z)>154)){reset();return}
  if(hasStreetSupport()){floor=wheelStreetFloor(sn,cs);updateStreetTrafficFloor();}
- y+=vy*t;vy-=9.81*t
- if(flipping)tumble(t,floor);else if(y<=floor+.012&&vy<=-dz*slope+.4){
+ const street=hasStreetSupport();
+ const streetGrounded=street&&!flipping&&(air===0||(air<.16&&Math.abs(y-floor)<.27&&vy<1.4));
+ if(streetGrounded){
+  if(suspensionFloor!==null){const drop=suspensionFloor-floor;bob=clamp(bob+drop,-.22,.22);}
+  y=floor;vy=0;air=0;
+ }else{y+=vy*t;vy-=9.81*t;}
+ suspensionFloor=floor;
+ if(flipping)tumble(t,floor);else if(!streetGrounded&&y<=floor+.012&&vy<=-dz*slope+.4){
  if(air>.32){message('Прыжок  '+Math.round(air*vel)+' м');shake=.1;spring=-min(3,abs(vy)*.22);thump(min(.8,abs(vy)*.04));if(vy< -9){damage=min(100,damage+abs(vy)*.8);frameDamage=clamp(frameDamage+(abs(vy)-9)/85,0,1);hurtAxles(new Map([...new Set(wheels.filter(w=>!w.trailer).map(w=>w.z))].map(z=>[z,abs(vy)*.67])));crushFloor(abs(vy));}}
  y=floor;vy=-dz*slope;air=0
- }else air+=t
- spring+=(-bob*170-spring*11)*t;bob=clamp(bob+spring*t,-.14,.15)
- if(!flipping)pitch=mix(pitch,air?clamp(Math.atan2(vy,vel+7),-.29,.38):Math.atan(slope*cs),t*12)
+ }else if(!streetGrounded)air+=t
+ if(!flipping){
+  const terrainPitch=street?streetGradePitch:Math.atan(slope*cs);
+  pitch=mix(pitch,air?clamp(Math.atan2(vy,vel+7),-.29,.38):terrainPitch,1-Math.exp(-14*t));
+  suspensionStep(t,terrainPitch-pitch,street?streetGradeRoll:0,!air);
+ }else{ suspensionLateral=0;suspensionStep(t,0,0,false); }
  follow+=(a-follow)*t*5;shake*=Math.exp(-t*7)
  if((notice-=t)<0)$('note').textContent=flipping&&cos(bank)<-.98&&abs(omegaZ)<.1?'На крыше · R или ↻':damage>=100?'Машина разбита · ↻':''
  car.position.set(x,y+.01,z);car.rotation.set(pitch,-a,0,'YXZ')
@@ -1729,16 +1980,24 @@ if(!urban&&race!==!!w.race)continue
  car.rotation.set(0,-a,bank,'YXZ')
  car.position.set(x+cos(a)*pivot*sin(bank),y+.01+pivot*(1-cos(bank)),z+sin(a)*pivot*sin(bank))
  }
- body.position.y=bob+spec.r-.39*spec.height;body.rotation.z=roll;body.rotation.x=mix(body.rotation.x,accel*.005,t*7)
+ body.position.y=bob+spec.r-.39*spec.height;body.rotation.z=roll;body.rotation.x=suspensionPitch
  let sag=0,lean=0,dive=0
  for(let w of wheels)if(!w.trailer&&!w.p.visible){sag+=.064;lean+=w.s*.085;dive+=sign(w.z)*.052}
- body.position.y-=min(.21,sag);body.rotation.z-=lean;body.rotation.x+=dive*t*7
+ body.position.y-=min(.21,sag);body.rotation.z-=lean;body.rotation.x+=dive
  spin-=v*t/.395;
  
  for(let w of wheels){
  if(w.trailer)continue;
  let angle=(w.steering??w.z<0)?Math.atan(Math.tan(steer)/(1-wheelX(w)*Math.tan(steer)/(spec.wheelbase||2.92*spec.length))):0
- w.p.rotation.x=0;w.p.rotation.y=-angle+w.harm*w.s*.19;w.p.rotation.z=w.harm*w.s*.34;w.p.position.x=wheelX(w)-w.s*min(.24,w.harm*.12);w.p.position.y=spec.r-min(.13,w.harm*.08)+(hasStreetSupport()&&!flipping&&air===0?clamp(w.streetSupport-floor,-.30,.30):0);w.p.position.z=w.z*spec.length-sign(w.z)*min(.37,w.harm*.15);
+ w.p.rotation.x=0;w.p.rotation.y=-angle+w.harm*w.s*.19;w.p.rotation.z=w.harm*w.s*.34;w.p.position.x=wheelX(w)-w.s*min(.24,w.harm*.12);w.p.position.y=spec.r-min(.13,w.harm*.08);w.p.position.z=w.z*spec.length-sign(w.z)*min(.37,w.harm*.15);
+ if(street&&!flipping&&air===0){
+  // Rotation X of the car root changes both height and projected patch Z.
+  // Two iterations solve against actual sampled patch position (no raycasts).
+  const cp=Math.cos(pitch),sp=Math.sin(pitch),lx=w.p.position.x,lz=w.p.position.z,radius=spec.r-min(.13,w.harm*.08);
+  let ly=(w.streetSupport+radius-y-.01+sp*lz)/Math.max(.85,cp);
+  for(let k=0;k<2;k++){let projectedZ=lz*cp+ly*sp;let ground=streetSupportHeight(level,x+lx*cs-projectedZ*sn,z+lx*sn+projectedZ*cs);if(Number.isFinite(ground)){w.streetSupport=ground;ly=(ground+radius-y-.01+sp*lz)/Math.max(.85,cp);}}
+  w.p.position.y=clamp(ly,radius-.36,radius+.36);
+ }
  
  if(w.p.visible&&(abs(foldFront)+abs(foldRear)+abs(foldSide)>.015)){let q=new V(w.p.position.x/(spec.width||1),(w.p.position.y-body.position.y)/spec.height,w.p.position.z/spec.length);foldPoint(q,w.z);w.p.position.set(q.x*(spec.width||1),q.y*spec.height+body.position.y,q.z*spec.length);w.p.rotation.x+=(w.z<foldHinge?foldFront:-foldRear)*.55;w.p.rotation.y+=foldSide*(w.z<foldHinge?-1:1)*.65;}
 
@@ -1827,13 +2086,19 @@ function proxyTraffic(vehicles,hidden){
 }
 function draw(forceHud=true){
  updateCameraMotion();
- let d=[7.55,13,-1.27,6.1,0][mode]*(spec.heavy?spec.length*.61:1),h=[3.04,7,1.26,2.7,1.2][mode]*(spec.heavy?1.65:1),f=mode===2?a:mode===3?a+camOrbit:follow
+ let d=[7.55,13,-1.27,6.1,0][mode]*(spec.heavy?spec.length*.61:1),h=[3.04,7,1.26,2.7,1.2][mode]*(spec.heavy?1.65:1),f=mode===3?a+camOrbit:a;
+ C.up.set(0,1,0); // Do not carry cockpit roll into the next exterior camera.
+ if(mode===0||mode===1)[d,h]=centeredChaseDimensions(d,h);
  if(mode===3){const radius=camZoom*(spec.heavy?spec.length*.61:1);d=radius*cos(camTilt);h=(spec.heavy?1.6:.67)+radius*sin(camTilt);}
- if(spec.heavy&&mode===2){d=-2.45*spec.length;h=2.85;}C.position.set(x-d*sin(f)+shake*(Math.random()-.5),y+h+shake*Math.random()+(mode===2?pitch*1.25:0),z+d*cos(f))
+ if(spec.heavy&&mode===2){d=-2.45*spec.length;h=2.85;}
+ const bump=clamp(shake,0,.38)*.35*sin(performance.now()*.048);
+ C.position.set(x-d*sin(f),y+h+bump+(mode===2?pitch*1.25:0),z+d*cos(f));
+ const targetY=y+(spec.heavy?1.6:.78);
  if(mode===2){C.lookAt(C.position.x+7*sin(a+camHeadYaw)*cos(camHeadPitch),C.position.y+7*sin(camHeadPitch)+pitch*7-.26,C.position.z-7*cos(a+camHeadYaw)*cos(camHeadPitch));}
- else C.lookAt(x+7*sin(f),y+1+pitch*2,z-7*cos(f));
- if(!menu&&mode!==2){
- let eye=new V(x,y+1,z),delta=C.position.clone().sub(eye),limit=1
+ else if(mode===3)C.lookAt(x,targetY,z);
+ else C.lookAt(x+2.1*sin(a),targetY,z-2.1*cos(a));
+ if(!menu&&(mode===0||mode===1||mode===3)){
+ let eye=new V(x,targetY,z),delta=C.position.clone().sub(eye),limit=1
  for(let b of nearbyWalls((eye.x+C.position.x)/2,(eye.z+C.position.z)/2,max(abs(delta.x),abs(delta.z))/2+2)){
  if(!urban&&race!==!!b.race)continue
  let near=0,far=1
@@ -1843,13 +2108,26 @@ function draw(forceHud=true){
  }
  if(near<far&&near>0)limit=min(limit,near)
  }
- if(limit<1){C.position.copy(eye).addScaledVector(delta,limit);C.position.y+=1.3*(1-limit);C.lookAt(eye)}
+ // Compress immediately before a wall, then ease back out on clear ground. Both
+ // endpoints remain in the same vertical plane, so steering cannot move the view sideways.
+ const clearance=limit<1?max(.035,limit-.24/max(delta.length(),.1)):1;
+ if(clearance<cameraWallScale)cameraWallScale=clearance;
+ else cameraWallScale=mix(cameraWallScale,clearance,paused?1:1-Math.exp(-7*clamp(frameClock||1/60,1/240,.08)));
+ if(cameraWallScale<.999){
+  C.position.copy(eye).addScaledVector(delta,cameraWallScale);
+  // The horizontal solution is already outside the closest wall; raise the camera
+  // above the roof if it had to retract all the way to the car.
+  C.position.y=max(C.position.y,y+(spec.heavy?3.5:1.72));
  }
-  if(mode===3)C.lookAt(x,y+(spec.heavy?1.6:.67),z)
+ if(mode===3)C.lookAt(x,targetY,z);else C.lookAt(x+2.1*sin(a),targetY,z-2.1*cos(a));
+ }
  if(mode===4&&!menu){body.updateWorldMatrix(true,true);const eye=new V(-.43,spec.heavy?1.27:1.24,spec.heavy?-1.78:.04);
  C.position.copy(body.localToWorld(eye.clone()));C.up.set(0,1,0).applyQuaternion(car.quaternion);
  C.lookAt(body.localToWorld(eye.add(new V(15*sin(camHeadYaw)*cos(camHeadPitch),15*sin(camHeadPitch)-.09,-15*cos(camHeadYaw)*cos(camHeadPitch)))));}else C.up.set(0,1,0);
-  C.near=!menu&&(mode===2||mode===4)?.065:.16;C.fov=(C.aspect<1?70:54)+min(8,abs(v)*.19);if(menu){
+  C.near=!menu&&(mode===2||mode===4)?.065:.16;
+ const fovGoal=(C.aspect<1?70:54)+min(6,abs(v)*.15);
+ chaseFov=chaseFov?mix(chaseFov,fovGoal,paused?1:1-Math.exp(-6*clamp(frameClock||1/60,1/240,.08))):fovGoal;
+ C.fov=chaseFov;if(menu){
  let portrait=C.aspect<1
  C.fov=portrait?54:43
  let radius=(portrait?max(8.6,5.6/C.aspect):max(7.5,14.4/C.aspect))*(spec.heavy?spec.length*.68:1)
@@ -1862,7 +2140,7 @@ function draw(forceHud=true){
  sky.position.copy(C.position);sun.target.position.set(x,0,z);sun.position.set(x-52,48,z-51)
  let hudNow=performance.now();
  if(forceHud||!weakMode||hudNow-lastHud>=100){lastHud=hudNow;hud();$('pedCount').hidden=!streetPedMap()||!streetPedEnabled;$('pedCount').textContent='Пешеходы · '+(replay&&streetReplayPeople?streetReplayPeople:streetPedSim.records).filter(r=>r.visible!==false).length;
- $('speed').textContent=Math.round(hypot(v,u)*3.6);$('gear').textContent=v<-.1?'R':v>.1?'D'+gear:'N';$('rpm').style.width=rpm/(spec.heavy?26:73)+'%';$('rev').textContent=Math.round(rpm/10)*10+' об/мин';$('health').textContent='Кузов '+Math.round(100-damage)+'%'
+ $('speed').textContent=Math.round(hypot(v,u)*3.6);$('gear').textContent=v<-.1?'R':v>.1?'D'+gear:'N';$('rpm').style.width=clamp(rpm/spec.drivetrain.red*100,0,100)+'%';$('rev').textContent=Math.round(rpm/10)*10+' об/мин';$('health').textContent='Кузов '+Math.round(100-damage)+'%'
  $('distance').textContent=(trip/1000).toFixed(2)+' км';$('maxspeed').textContent='Макс. '+Math.round(peak);
  ['dFront','dRear','dLeft','dRight'].forEach((id,i)=>{$(id).style.setProperty('--d',zones[i]<20?'#58c99a':zones[i]<55?'#ffbd55':'#f25745');});
  updateRunningGearHud();
@@ -1890,7 +2168,9 @@ function draw(forceHud=true){
 $('reset').onclick=()=>{reset();step(.005);draw()}
 // Camera pointers are exclusively acquired on the rendering canvas -- never on pedals/HUD.
 const cameraPointers=new Map(), cameraCanvas=R.domElement;
-let cameraGesture=null,orbit=2.34,orbitTilt=.321,orbitZoom=6.43,headYaw=0,headPitch=0;
+let cameraGesture=null,orbit=0,orbitTilt=.321,orbitZoom=6.43,headYaw=0,headPitch=0;
+// Only longitudinal/vertical chase dimensions are eased. Yaw is always exactly the car heading.
+let chaseD=0,chaseH=0,chaseFov=0,cameraWallScale=1,cameraChaseReady=false;
 let camOrbit=orbit,camTilt=orbitTilt,camZoom=orbitZoom,camHeadYaw=0,camHeadPitch=0;
 let cameraModeLabel=-1,cameraMotionMode=-1;
 const cameraNames=['Позади','Дальний','Капот','Обзор','Салон'];
@@ -1905,15 +2185,16 @@ function clearCameraPointers(){
  for(const id of ids){try{if(cameraCanvas.hasPointerCapture?.(id))cameraCanvas.releasePointerCapture(id);}catch{}}
 }
 function resetCameraView(){
- clearCameraPointers();orbit=camOrbit=2.34;orbitTilt=camTilt=.321;orbitZoom=camZoom=6.43;
+ clearCameraPointers();orbit=camOrbit=0;orbitTilt=camTilt=.321;orbitZoom=camZoom=6.43;
+ chaseD=chaseH=chaseFov=0;cameraWallScale=1;cameraChaseReady=false;
  headYaw=camHeadYaw=headPitch=camHeadPitch=0;cameraMotionMode=mode;updateCameraLabel();
 }
 function enterCameraOrbit(){
  if(mode===3)return;
  if(mode!==0&&mode!==1)return;
- const scale=spec.heavy?spec.length*.61:1,d=(mode===0?7.55:13)*scale;
- const h=(mode===0?3.04:7)*(spec.heavy?1.65:1)-(spec.heavy?1.6:.67);
- orbit=camOrbit=Math.atan2(sin(follow-a),cos(follow-a));
+ const scale=spec.heavy?spec.length*.61:1,d=cameraChaseReady?chaseD:(mode===0?7.55:13)*scale;
+ const h=(cameraChaseReady?chaseH:(mode===0?3.04:7)*(spec.heavy?1.65:1))-(spec.heavy?1.6:.67);
+ orbit=camOrbit=0;
  orbitTilt=camTilt=clamp(Math.atan2(h,d),.075,1.18);
  orbitZoom=camZoom=clamp(hypot(d,h)/scale,3.8,19);
  mode=cameraMotionMode=3;updateCameraLabel();
@@ -1925,6 +2206,16 @@ function updateCameraMotion(){
  camOrbit+=Math.atan2(sin(orbit-camOrbit),cos(orbit-camOrbit))*k;
  camTilt=mix(camTilt,orbitTilt,k);camZoom=mix(camZoom,orbitZoom,k);
  camHeadYaw=mix(camHeadYaw,headYaw,k);camHeadPitch=mix(camHeadPitch,headPitch,k);
+}
+function centeredChaseDimensions(d,h){
+ const dt=clamp(frameClock||1/60,1/240,.08), k=paused?1:1-Math.exp(-7*dt);
+ // A modest, frame-rate independent camera response to speed and grade keeps the car
+ // centered instead of letting an independent yaw spring swing the camera sideways.
+ const targetD=d+clamp(abs(v)*.028,0,1.25)*(spec.heavy?spec.length*.61:1);
+ const targetH=h+clamp(abs(v)*.006,0,.27)+clamp(pitch*.32,-.14,.14);
+ if(!cameraChaseReady){chaseD=targetD;chaseH=targetH;cameraChaseReady=true;}
+ else{chaseD=mix(chaseD,targetD,k);chaseH=mix(chaseH,targetH,k);}
+ return [chaseD,chaseH];
 }
 function cameraRedraw(){if(paused&&!menu)draw(false);}
 function cameraPinchDistance(){
