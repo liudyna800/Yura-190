@@ -564,7 +564,7 @@ for(let id=3;id<9;id++){
  b.finish()
 }
 
-const highway=group(), hb=batches(highway), highwayWalls=[];
+const highway=group(), hb=batches(highway), highwayWalls=[],highwayRails=[];
 arenas[9]={g:highway,rs:[],ws:highwayWalls};
 hb(0,-.12,-1400,240,.2,3300,0x71894d);
 let grassy=mesh(new T.PlaneGeometry(240,3300),new T.MeshStandardMaterial({map:groundTex,bumpMap:groundTex,bumpScale:.09,roughness:.96}),0,-.012,-1400,highway);grassy.rotation.x=-pi/2;grassy.castShadow=false;
@@ -576,9 +576,11 @@ for(let side of [-1,1]){
   hb(side*10,.42,z,.13,.84,.13,white);hb(side*10,.72,z,.15,.16,.15,black);
   let xx=side*(18+rnd()*65),h=5+rnd()*9;
   hb(xx,h*.25,z, .45,h*.5,.45,0x69503a);hb(xx,h*.75,z,4,h*.7,4,0x365d35,0,leaf);
-  if(z<-200&&z>-500||z<-1500&&z>-1800){hb(side*8.9,.65,z,.25,.35,25,0xaab3b7);highwayWalls.push({x:side*8.9,z,w:.25,d:25,h:.85});}
+   highwayWalls.push({x:xx,z,w:.45,d:.45,h:h*.5});
+  if(z<-200&&z>-500||z<-1500&&z>-1800){hb(side*8.9,.65,z,.25,.35,25,0xaab3b7);let rail=highwayRails.find(r=>r.x===side*8.9&&abs(r.end-z-25)<.01);if(rail){rail.end=z;rail.d=rail.start-rail.end+25;rail.z=(rail.start+rail.end)/2;}else highwayRails.push({x:side*8.9,z,w:.25,d:25,h:.825,start:z,end:z});}
  }
 }
+highwayWalls.push(...highwayRails);
 for(let z=230;z>-3030;z-=12)hb(0,.055,z,.15,.012,5,white);
 for(let z of [100,-900,-1900]){hb(13,1.5,z,.12,3,.12,0x999999);hb(13,2.7,z,3,1.1,.12,0x245d9c);highwayWalls.push({x:13,z,w:.15,d:.15,h:3});}
 
@@ -624,44 +626,130 @@ for(let i=0;i<32;i++){
  for(let side of [-1,1]){if(!truck)box(side*.64,.7,-l-.03,.32,.13,.06,0xffe9bd,p);box(side*(truck?1.03:.7),truck?.95:.65,l+.02,.25,.10,.045,0xcc241b,p);}
  highwayTraffic.push({p,dir,truck,w,l,h,cabAssembly,cabBumper,truckGlass,truckWheels,cabDamage:0,mass:truck?18000:1550,top:truck?17:23,start:110-i*98,broken:false,kx:0,kz:0,turn:0});
 }
-function highwayTick(t){
- let sn=sin(a),cs=cos(a),dx=v*sn+u*cs,dz=-v*cs+u*sn,[pw,pl]=crashBounds();
- for(let o of highwayTraffic){if(!o.p.visible)continue;let p=o.p,q=p.position;
- if(o.broken){let damp=Math.exp(-1.7*t);o.kx*=damp;o.kz*=damp;o.turn*=damp;q.x+=o.kx*t;q.z+=o.kz*t;p.rotation.y+=o.turn*t;}
- else{let target=o.top;for(let b of highwayTraffic){if(b===o||!b.p.visible||abs(b.p.position.x-q.x)>2.6)continue;let gap=(b.p.position.z-q.z)*o.dir-o.l-b.l;if(gap>=0)target=min(target,max(0,gap*.65));}q.z+=o.dir*target*t;o.kz=o.dir*target;o.kx=0;if(q.z>250)q.z=-3030;if(q.z< -3040)q.z=240;}
- if(splitDone||y>o.h)continue;let pc=tractorCenter();if(abs(pc.x-q.x)>o.l+8||abs(pc.z-q.z)>o.l+8)continue;
- let rx=pc.x-q.x,rz=pc.z-q.z,c2=cos(p.rotation.y),s2=sin(p.rotation.y),depth=Infinity,nx=0,nz=0;
- for(let [ix,iz] of [[c2,-s2],[s2,c2],[cs,sn],[sn,-cs]]){let proj=rx*ix+rz*iz;let overlap=pw*abs(ix*cs+iz*sn)+pl*abs(ix*sn-iz*cs)+o.w*abs(ix*c2-iz*s2)+o.l*abs(ix*s2+iz*c2)-abs(proj);if(overlap<depth){depth=overlap;nx=ix*(sign(proj)||1);nz=iz*(sign(proj)||1);}}
- if(depth<=0)continue;
- x+=nx*(depth+.015);z+=nz*(depth+.015);
- let approach=(o.kx-dx)*nx+(o.kz-dz)*nz;
- if(approach<=0)continue;
- let impulse=1.12*approach*o.mass/(o.mass+spec.mass),other=impulse*spec.mass/o.mass;
- dx+=nx*impulse;dz+=nz*impulse;v=dx*sn-dz*cs;u=dx*cs+dz*sn;
- hit(impulse,nx,nz,clamp(rx*nz-rz*nx,-1.2,1.2));
- if(approach>3){dentTraffic(o,approach,nx,nz,0,rx*s2+rz*c2);o.broken=true;o.kx-=nx*other;o.kz-=nz*other;o.turn+=clamp((rx*nz-rz*nx)*other*.12,-2,2);}
- }
- // Resolve traffic-to-traffic contact, including stationary wrecks.
- for(let i=0;i<highwayTraffic.length;i++){
-  let A=highwayTraffic[i];if(!A.p.visible)continue;
-  for(let j=i+1;j<highwayTraffic.length;j++){
-   let B=highwayTraffic[j];if(!B.p.visible)continue;
-   let ap=A.p.position,bp=B.p.position,rx=ap.x-bp.x,rz=ap.z-bp.z;
-   if(abs(rx)>A.l+B.l||abs(rz)>A.l+B.l)continue;
-   let ca=cos(A.p.rotation.y),sa=sin(A.p.rotation.y),cb=cos(B.p.rotation.y),sb=sin(B.p.rotation.y);
-   let depth=Infinity,nx=0,nz=0;
-   for(let [ix,iz] of [[ca,-sa],[sa,ca],[cb,-sb],[sb,cb]]){
-    let proj=rx*ix+rz*iz,overlap=A.w*abs(ix*ca-iz*sa)+A.l*abs(ix*sa+iz*ca)+B.w*abs(ix*cb-iz*sb)+B.l*abs(ix*sb+iz*cb)-abs(proj);
-    if(overlap<depth){depth=overlap;nx=ix*(sign(proj)||1);nz=iz*(sign(proj)||1);}
-   }
-   if(depth<=0)continue;
-   let total=A.mass+B.mass,ra=B.mass/total,rb=A.mass/total;
-   ap.x+=nx*(depth+.015)*ra;ap.z+=nz*(depth+.015)*ra;bp.x-=nx*(depth+.015)*rb;bp.z-=nz*(depth+.015)*rb;
-   let closing=(B.kx-A.kx)*nx+(B.kz-A.kz)*nz;
-   if(closing>0){A.kx+=nx*closing*ra;A.kz+=nz*closing*ra;B.kx-=nx*closing*rb;B.kz-=nz*closing*rb;if(closing>3){A.broken=B.broken=true;if(closing>8){dentTraffic(A,closing*ra,-nx,-nz);dentTraffic(B,closing*rb,nx,nz);}}}
+// M06 uses one oriented-box solver for moving traffic, player and static objects.
+function highwayShape(o){return {x:o.p.position.x,z:o.p.position.z,w:o.w,l:o.l,rot:o.p.rotation.y};}
+function highwayWallShape(w){return {x:w.x,z:w.z,w:w.w/2,l:w.d/2,rot:0};}
+function highwayExtent(shape,alongZ){const c=abs(cos(shape.rot)),s=abs(sin(shape.rot));return alongZ?shape.w*s+shape.l*c:shape.w*c+shape.l*s;}
+function highwaySpawnClear(o,active,pos){
+ const candidate={x:o.dir>0?-3.4:3.4,z:pos,w:o.w+.15,l:o.l+3,rot:o.dir>0?pi:0};
+ if(active.some(b=>b!==o&&b.p.visible&&ukContact(candidate,highwayShape(b))))return false;
+ if(!splitDone&&y<o.h&&ukContact(candidate,playerShape()))return false;
+ if(spec.heavy==='truck'&&trailerRig.visible&&trailerRig.position.y<o.h&&ukContact(candidate,trailerShape()))return false;
+ return !nearbyWalls(candidate.x,candidate.z,hypot(candidate.w,candidate.l)+1).some(w=>ukContact(candidate,highwayWallShape(w)));
+}
+function highwayMoveTraffic(active,t){
+ // Compute following distances before moving any vehicle, so array order cannot change traffic decisions.
+ const plans=active.map(o=>{
+  if(o.broken)return null;
+  const q=o.p.position,own=highwayShape(o);let target=o.top;
+  for(let b of active){
+   if(b===o||!b.p.visible)continue;
+   const other=highwayShape(b),ahead=(other.z-q.z)*o.dir;
+   if(ahead<=0||abs(other.x-q.x)>highwayExtent(own,false)+highwayExtent(other,false)+.2)continue;
+   const gap=ahead-highwayExtent(own,true)-highwayExtent(other,true)-1.4;
+   target=min(target,Math.sqrt(max(0,gap)*9));
+  }
+  return target;
+ });
+ for(let i=0;i<active.length;i++){
+  const o=active[i],p=o.p,q=p.position;if(!p.visible)continue;
+  if(o.broken){let damp=Math.exp(-1.7*t);o.kx*=damp;o.kz*=damp;o.turn*=damp;q.x+=o.kx*t;q.z+=o.kz*t;p.rotation.y+=o.turn*t;continue;}
+  let speed=Number.isFinite(o.speed)?o.speed:o.top;
+  speed=clamp(speed+clamp(plans[i]-speed,-9*t,3*t),0,o.top);o.speed=speed;o.kx=0;o.kz=o.dir*speed;q.z+=o.kz*t;
+  if((o.dir>0&&q.z>250)||(o.dir<0&&q.z< -3040)){
+   const spawn=o.dir>0?-3030:240;
+   if(highwaySpawnClear(o,active,spawn)){q.x=o.dir>0?-3.4:3.4;q.z=spawn;p.rotation.y=o.dir>0?pi:0;}
+   else{q.z=o.dir>0?250.01:-3040.01;o.speed=o.kz=0;}
   }
  }
-
+}
+function highwayResolveTrafficWalls(o){
+ if(!o.p.visible)return;
+ for(let pass=0;pass<2;pass++){
+  const shape=highwayShape(o);let best=null;
+  for(let w of nearbyWalls(shape.x,shape.z,hypot(shape.w,shape.l)+.1)){
+   if(o.p.position.y>w.h)continue;const c=ukContact(shape,highwayWallShape(w));
+   if(c&&(!best||c.depth>best.depth))best=c;
+  }
+  if(!best)break;
+  const {depth,nx,nz}=best,p=o.p.position;
+  p.x+=nx*(depth+.012);p.z+=nz*(depth+.012);
+  const approach=-(o.kx*nx+o.kz*nz);
+  if(approach>0){o.kx+=nx*approach*1.08;o.kz+=nz*approach*1.08;o.speed=0;o.broken=true;if(approach>3)dentTraffic(o,approach,-nx,-nz);}
+  if(abs(p.x-(o.dir>0?-3.4:3.4))>.45)o.broken=true;
+  if(!o.p.visible)break;
+ }
+}
+function highwayResolveTrafficPair(A,B){
+ if(!A.p.visible||!B.p.visible)return false;
+ const c=ukContact(highwayShape(A),highwayShape(B));if(!c)return false;
+ const {depth,nx,nz}=c,ra=B.mass/(A.mass+B.mass),rb=1-ra,ap=A.p.position,bp=B.p.position;
+ ap.x+=nx*(depth+.012)*ra;ap.z+=nz*(depth+.012)*ra;bp.x-=nx*(depth+.012)*rb;bp.z-=nz*(depth+.012)*rb;
+ const closing=(B.kx-A.kx)*nx+(B.kz-A.kz)*nz;
+ if(closing>0){
+  const ia=closing*1.08*ra,ib=closing*1.08*rb;
+  A.kx+=nx*ia;A.kz+=nz*ia;B.kx-=nx*ib;B.kz-=nz*ib;
+  if(closing>3||abs(nx)>.25){A.broken=B.broken=true;}
+  else{if(!A.broken)A.speed=max(0,A.kz*A.dir);if(!B.broken)B.speed=max(0,B.kz*B.dir);}
+  if(closing>8){dentTraffic(A,ia,-nx,-nz);dentTraffic(B,ib,nx,nz);}
+ }
+ return true;
+}
+function highwayPlayerImpact(speed,nx,nz,offset){
+ if(speed<2.6||splitDone)return;
+ // Use this physics tick's contact position when releasing body parts.
+ if(!flipping){car.position.set(x,y+.01,z);car.rotation.set(pitch,-a,0,'YXZ');}
+ hit(speed,nx,nz,offset);
+}
+function highwayResolvePlayerTraffic(o){
+ if(splitDone||!o.p.visible||y>o.h)return false;
+ const pc=playerShape(),shape=highwayShape(o),c=ukContact(pc,shape);if(!c)return false;
+ const {depth,nx,nz}=c,sn=sin(a),cs=cos(a),rx=pc.x-shape.x,rz=pc.z-shape.z;
+ let dx=v*sn+u*cs,dz=-v*cs+u*sn;
+ const approach=(o.kx-dx)*nx+(o.kz-dz)*nz,ra=o.mass/(o.mass+spec.mass),rb=1-ra;
+ x+=nx*(depth+.012)*ra;z+=nz*(depth+.012)*ra;
+ o.p.position.x-=nx*(depth+.012)*rb;o.p.position.z-=nz*(depth+.012)*rb;
+ if(approach>0){
+  const impulse=1.12*approach*ra,other=1.12*approach*rb;
+  dx+=nx*impulse;dz+=nz*impulse;v=dx*sn-dz*cs;u=dx*cs+dz*sn;
+  o.kx-=nx*other;o.kz-=nz*other;
+  if(approach>3||abs(nx)>.25){o.broken=true;o.turn+=clamp((rx*nz-rz*nx)*other*.12,-2,2);}
+  else if(!o.broken)o.speed=max(0,o.kz*o.dir);
+  highwayPlayerImpact(impulse,nx,nz,clamp(rx*nz-rz*nx,-1.2,1.2));
+  if(other>2.6)dentTraffic(o,other,nx,nz,0,rx*sin(shape.rot)+rz*cos(shape.rot));
+ }
+ return true;
+}
+function highwayResolvePlayerWalls(){
+ if(splitDone)return false;
+ let touched=false;
+ for(let pass=0;pass<3;pass++){
+  const pc=playerShape();let best=null,wall=null;
+  for(let w of nearbyWalls(pc.x,pc.z,hypot(pc.w,pc.l)+.1)){
+   if(y>w.h)continue;const c=ukContact(pc,highwayWallShape(w));
+   if(c&&(!best||c.depth>best.depth)){best=c;wall=w;}
+  }
+  if(!best)break;touched=true;
+  const {depth,nx,nz}=best,sn=sin(a),cs=cos(a);
+  x+=nx*(depth+.012);z+=nz*(depth+.012);
+  let dx=v*sn+u*cs,dz=-v*cs+u*sn,dot=dx*nx+dz*nz;
+  if(dot<0){const restitution=1.05+.19*Math.exp(dot/9);dx-=restitution*dot*nx;dz-=restitution*dot*nz;v=dx*sn-dz*cs;u=dx*cs+dz*sn;highwayPlayerImpact(-dot,nx,nz,clamp((pc.x-wall.x)*nz-(pc.z-wall.z)*nx,-1,1));}
+  if(splitDone)break;
+ }
+ return touched;
+}
+function highwayTick(t){
+ const active=highwayTraffic.filter(o=>o.p.visible);
+ highwayMoveTraffic(active,t);
+ // Two passes reconcile chained contacts; use the current pose and velocity at each contact.
+ for(let pass=0;pass<2;pass++){
+  for(let o of active)highwayResolveTrafficWalls(o);
+  for(let i=0;i<active.length;i++)for(let j=i+1;j<active.length;j++)highwayResolveTrafficPair(active[i],active[j]);
+  highwayResolvePlayerWalls();
+  if(!splitDone)for(let o of active){highwayResolvePlayerTraffic(o);if(splitDone)break;}
+ }
+ highwayResolvePlayerWalls();
+ for(let o of active)highwayResolveTrafficWalls(o);
 }
 
 // Fictional Ukrainian city, a continuous map from suburban streets to apartment blocks and an expressway.
@@ -770,7 +858,7 @@ function playerShape(){let q=tractorCenter(),[w,l]=crashBounds();return {...q,w,
 function boundaries(){return urban?buildings:level>2?arenas[level].ws:walls}
 const wallGridCache=new WeakMap(),wallCell=32;
 function nearbyWalls(cx,cz,r){
- const list=boundaries();if(!weakMode)return list;
+ const list=boundaries();if(!weakMode&&level!==9)return list;
  let cached=wallGridCache.get(list);
  if(!cached||cached.size!==list.length){let grid=new Map();for(let i=0;i<list.length;i++){let b=list[i];for(let ix=Math.floor((b.x-b.w/2)/wallCell);ix<=Math.floor((b.x+b.w/2)/wallCell);ix++)for(let iz=Math.floor((b.z-b.d/2)/wallCell);iz<=Math.floor((b.z+b.d/2)/wallCell);iz++){let k=ix+','+iz;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(i);}}cached={size:list.length,grid};wallGridCache.set(list,cached);}
  let ids=new Set();for(let ix=Math.floor((cx-r)/wallCell);ix<=Math.floor((cx+r)/wallCell);ix++)for(let iz=Math.floor((cz-r)/wallCell);iz<=Math.floor((cz+r)/wallCell);iz++){let a=cached.grid.get(ix+','+iz);if(a)for(let i of a)ids.add(i);}
@@ -963,7 +1051,7 @@ function reset(){
  body.rotation.set(0,0,0)
  for(let w of wheels){w.rotor.rotation.x=0;w.p.rotation.y=0}
  x=y=v=u=vy=a=yaw=pitch=roll=damage=air=shake=follow=notice=steer=bob=spring=spin=slip=gas=0;z=race?72:115;x=race?-72:0;gear=1;rpm=850;if(urban){x=2.4;z=65}initTraffic()
- if(level===9){x=3.4;z=180;for(let [i,o] of highwayTraffic.entries()){o.p.visible=i<density*(weakMode?5:16);if(o.skin)restore(o.skin);o.p.traverse(m=>m.visible=true);o.p.visible=i<density*(weakMode?5:16);o.cabDamage=0;o.split=false;o.skinRev=0;o.replayCache=null;o.broken=false;o.kx=o.kz=o.turn=0;o.p.position.set(o.dir>0?-3.4:3.4,0,o.start);o.p.rotation.y=o.dir>0?pi:0;}}if(level===11){x=3.5;z=398;resetUk();}if(level===8)x=43;if(level===5)x=8;resetTrailer()
+ if(level===9){x=3.4;z=180;for(let [i,o] of highwayTraffic.entries()){o.p.visible=i<density*(weakMode?5:16);if(o.skin)restore(o.skin);o.p.traverse(m=>m.visible=true);o.p.visible=i<density*(weakMode?5:16);o.cabDamage=0;o.split=false;o.skinRev=0;o.replayCache=null;o.broken=false;o.speed=o.top;o.kx=o.turn=0;o.kz=o.dir*o.speed;o.p.position.set(o.dir>0?-3.4:3.4,0,o.start);o.p.rotation.y=o.dir>0?pi:0;}}if(level===11){x=3.5;z=398;resetUk();}if(level===8)x=43;if(level===5)x=8;resetTrailer()
  $('note').textContent=''
 
  for(let m of marks)S.remove(m);for(let m of dust){S.remove(m);m.material.dispose();}marks=[];dust=[]
@@ -1110,7 +1198,7 @@ function step(t){
  }
  }
  }
- for(let w of nearbyWalls(tractorCenter().x,tractorCenter().z,max(pw,pl)+7)){
+ if(level!==9)for(let w of nearbyWalls(tractorCenter().x,tractorCenter().z,max(pw,pl)+7)){
 if(!urban&&race!==!!w.race)continue
  if(y>w.h)continue
  let pc=playerShape();if(abs(pc.x-w.x)>w.w/2+pl+2||abs(pc.z-w.z)>w.d/2+pl+2)continue;let c=ukContact(pc,{x:w.x,z:w.z,w:w.w/2,l:w.d/2,rot:0});if(c)bounce(c.nx,c.nz,c.depth+.008,clamp((pc.x-w.x)*c.nz-(pc.z-w.z)*c.nx,-1,1));
@@ -1120,7 +1208,7 @@ if(!urban&&race!==!!w.race)continue
  if(c.fly){p.position.x+=c.dx*t;p.position.z+=c.dz*t;p.position.y+=c.dy*t;c.dy-=10*t;p.rotation.x+=t*8;if(p.position.y<.2&&c.dy<0){p.position.y=.24;p.rotation.x=pi/2;c.fly=0}}
  else if(y<.6&&hypot(x-p.position.x,z-p.position.z)<1.76&&vel>1){c.fly=1;c.dx=dx*.37+rnd()*3-1.5;c.dz=dz*.37;c.dy=min(7,vel*.36);thump(.07)}
  }
- if(level===9)highwayTick(t);if(level===11)ukTick(t);tickTrailer(t);if(splitDone)return;if(race)updateRace(t)
+ if(level===9)highwayTick(t);if(level===11)ukTick(t);tickTrailer(t);if(level===9&&spec.heavy==='truck'&&!splitDone)highwayResolvePlayerWalls();if(splitDone)return;if(race)updateRace(t)
  if(level===11?(abs(x)>362||z>525||z< -1125):level===9?(abs(x)>115||z>245||z< -3035):urban?max(abs(x),abs(z))>366:race?(x< -235||x>1380||z< -1650||z>785):(abs(x)>101||abs(z)>154)){reset();return}
  y+=vy*t;vy-=9.81*t
  if(flipping)tumble(t,floor);else if(y<=floor+.012&&vy<=-dz*slope+.4){
