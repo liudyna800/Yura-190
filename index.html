@@ -296,7 +296,27 @@ function updateRace(t){
 }
 const mapctx=$('map').getContext('2d')
 const town=group(),buildings=[],fleet=[],lights=[],axes=[-300,-200,-100,0,100,200,300]
-let urban=true,density=1,clock=0,shift=0,lastAccel=0
+let urban=true,density=1,clock=0,shift=0,lastAccel=0;
+// Density is a menu option, not a multiplier: 0 / 4 / medium / dense.
+// The four-car set stays identical across graphics qualities and is near the start.
+const trafficPreferred={0:[12,13,14,15],9:[0,1,2,3],11:[13,14,15,16]};
+function trafficCap(map,setting=density){
+ const base=map===9?(weakMode?5:16):map===11?(weakMode?6:18):(weakMode?12:42);
+ return setting===0?0:setting===1?4:setting===2?base:base*2;
+}
+function trafficEnabled(map,i){
+ const priority=trafficPreferred[map],first=priority.indexOf(i);
+ const rank=first>=0?first:i+priority.length-priority.filter(slot=>slot<i).length;
+ return rank<trafficCap(map);
+}
+function syncTrafficRoots(){
+ for(let [map,list,parent] of [[0,fleet,town],[9,highwayTraffic,highway],[11,ukFleet,ukCity]]){
+  for(let [i,o] of list.entries()){const active=trafficEnabled(map,i);
+   if(active){if(o.p.parent!==parent)parent.add(o.p);}
+   else{if(o.p.parent===parent)parent.remove(o.p);o.p.visible=false;}
+  }
+ }
+}
 const staticBatches=[],chunkSize=160,lowMaterialCache=new WeakMap(),lowSourceCache=new WeakMap(),lowTextureCache=new WeakMap();
 function lowMap(tex){
  if(!tex||!tex.image||!(tex.image.width>256||tex.image.height>256))return tex;
@@ -428,7 +448,7 @@ for(let i=0;i<84;i++){
 function locate(o){let q=o.p.position;if(o.axis)q.set(o.s*o.pos,0,o.side);else q.set(o.side,0,-o.s*o.pos)}
 function initTraffic(){
  clock=shift=lastAccel=0
- fleet.forEach((o,i)=>{o.pos=({12:-22,14:8,13:-34,15:-54,40:-11,42:-86,68:-42})[i]??o.start;o.speed=0;o.wait=0;o.p.visible=i<density*(weakMode?12:42);locate(o)
+ fleet.forEach((o,i)=>{o.pos=({12:-22,14:8,13:-34,15:-54,40:-11,42:-86,68:-42})[i]??o.start;o.speed=0;o.wait=0;o.p.visible=trafficEnabled(0,i);locate(o)
  if(hypot(o.p.position.x-2.4,o.p.position.z-65)<16){o.pos+=30;locate(o)}})
 }
 function traffic(t){
@@ -826,7 +846,7 @@ for(let i=0;i<36;i++){let p=group(ukCity),bus=i%5===0,cross=!bus&&i%3===0,dir=i%
 }
 let ukClock=0;
 function ukLocate(o,q){if(o.axis)o.p.position.set(q,0,o.lane);else o.p.position.set(o.lane,0,q);o.p.rotation.y=o.axis?-o.dir*pi/2:o.dir>0?pi:0;}
-function resetUk(){ukClock=0;for(let [i,o] of ukFleet.entries()){if(o.skin)restore(o.skin);o.p.traverse(m=>m.visible=true);o.p.visible=i<density*(weakMode?6:18);o.skinRev=0;o.replayCache=null;o.broken=o.split=false;o.speed=o.kx=o.kz=o.turn=o.dwell=0;o.lastStop=null;ukLocate(o,o.start);}}
+function resetUk(){ukClock=0;for(let [i,o] of ukFleet.entries()){if(o.skin)restore(o.skin);o.p.traverse(m=>m.visible=true);o.p.visible=trafficEnabled(11,i);o.skinRev=0;o.replayCache=null;o.broken=o.split=false;o.speed=o.kx=o.kz=o.turn=o.dwell=0;o.lastStop=null;ukLocate(o,o.start);}}
 function ukContact(A,B){let rx=A.x-B.x,rz=A.z-B.z;let rr=hypot(A.w,A.l)+hypot(B.w,B.l)+.1;if(abs(rx)>rr||abs(rz)>rr)return null;let ca=cos(A.rot),sa=sin(A.rot),cb=cos(B.rot),sb=sin(B.rot),depth=Infinity,nx=0,nz=0;
  for(let [ix,iz] of [[ca,-sa],[sa,ca],[cb,-sb],[sb,cb]]){let proj=rx*ix+rz*iz,ov=A.w*abs(ix*ca-iz*sa)+A.l*abs(ix*sa+iz*ca)+B.w*abs(ix*cb-iz*sb)+B.l*abs(ix*sb+iz*cb)-abs(proj);if(ov<depth){depth=ov;nx=ix*(sign(proj)||1);nz=iz*(sign(proj)||1);}}return depth>0?{depth,nx,nz}:null;
 }
@@ -1021,8 +1041,9 @@ const rainDrops=Array.from({length:900},()=>[(rnd()-.5)*47,rnd()*22,(rnd()-.5)*7
 function setWeather(n){weather=n;let night=n===1,wet=n===2;weatherSky.uniforms.tint.value.setRGB(night?.075:wet?.59:1,night?.12:wet?.66:1,night?.24:wet?.75:1);weatherSky.uniforms.cloudCover.value=wet?.94:night?.24:.42;ambient.intensity=night?.34:wet?1.1:1.6;sun.intensity=night?.28:wet?.68:2.4;sun.color.setHex(night?0x8db5ff:wet?0xc1d4ea:0xffe2b9);S.fog.density=night?.009:wet?.012:.004;S.fog.color.setHex(night?0x132235:wet?0x8798a7:level===4?0xd4eaff:0xf8d9b8);lamps.visible=night||wet;headlights[1].visible=!weakMode;headlights[0].position.x=weakMode?0:-.68*(spec.width||1);headlights[0].target.position.x=weakMode?0:-.68;rainLines.visible=wet;rainGeo.setDrawRange(0,weakMode?120:1800);if(weakMode)S.fog.density=max(S.fog.density,.017);highwayRoadMat.roughness=wet?.26:.84;highwayRoadMat.envMapIntensity=wet?.8:.32;road.material.roughness=wet?.32:.88;road.material.envMapIntensity=wet?.65:.25;R.toneMappingExposure=night?.96:wet?1.06:1.13;$('weatherTag').textContent=['Ясно · сухой асфальт','Ночь · фары включены','Дождь · мокрый асфальт'][n];document.querySelectorAll('[data-weather]').forEach((b,i)=>b.classList.toggle('sel',i===n));}
 document.querySelectorAll('[data-weather]').forEach(b=>b.onclick=()=>{setWeather(+b.dataset.weather);draw();});
 function trafficLimit(){
- for(let [i,o] of fleet.entries())o.p.visible=i<density*(weakMode?12:42)&&!o.split;
- for(let [i,o] of highwayTraffic.entries())o.p.visible=i<density*(weakMode?5:16)&&!o.split;for(let [i,o] of ukFleet.entries())o.p.visible=i<density*(weakMode?6:18)&&!o.split;
+ for(let [i,o] of fleet.entries())o.p.visible=trafficEnabled(0,i)&&!o.split;
+ for(let [i,o] of highwayTraffic.entries())o.p.visible=trafficEnabled(9,i)&&!o.split;for(let [i,o] of ukFleet.entries())o.p.visible=trafficEnabled(11,i)&&!o.split;
+ syncTrafficRoots();
 }
 function setPerformance(mode,save=true,render=true){
  if(!['weak','eco','hd'].includes(mode))return;if(replay)stopReplay();if(mode!=='weak')previousQuality=mode;
@@ -1051,7 +1072,7 @@ function reset(){
  body.rotation.set(0,0,0)
  for(let w of wheels){w.rotor.rotation.x=0;w.p.rotation.y=0}
  x=y=v=u=vy=a=yaw=pitch=roll=damage=air=shake=follow=notice=steer=bob=spring=spin=slip=gas=0;z=race?72:115;x=race?-72:0;gear=1;rpm=850;if(urban){x=2.4;z=65}initTraffic()
- if(level===9){x=3.4;z=180;for(let [i,o] of highwayTraffic.entries()){o.p.visible=i<density*(weakMode?5:16);if(o.skin)restore(o.skin);o.p.traverse(m=>m.visible=true);o.p.visible=i<density*(weakMode?5:16);o.cabDamage=0;o.split=false;o.skinRev=0;o.replayCache=null;o.broken=false;o.speed=o.top;o.kx=o.turn=0;o.kz=o.dir*o.speed;o.p.position.set(o.dir>0?-3.4:3.4,0,o.start);o.p.rotation.y=o.dir>0?pi:0;}}if(level===11){x=3.5;z=398;resetUk();}if(level===8)x=43;if(level===5)x=8;resetTrailer()
+ if(level===9){x=3.4;z=180;for(let [i,o] of highwayTraffic.entries()){o.p.visible=trafficEnabled(9,i);if(o.skin)restore(o.skin);o.p.traverse(m=>m.visible=true);o.p.visible=trafficEnabled(9,i);o.cabDamage=0;o.split=false;o.skinRev=0;o.replayCache=null;o.broken=false;o.speed=o.top;o.kx=o.turn=0;o.kz=o.dir*o.speed;o.p.position.set(o.dir>0?-3.4:3.4,0,o.start);o.p.rotation.y=o.dir>0?pi:0;}}if(level===11){x=3.5;z=398;resetUk();}if(level===8)x=43;if(level===5)x=8;resetTrailer();syncTrafficRoots()
  $('note').textContent=''
 
  for(let m of marks)S.remove(m);for(let m of dust){S.remove(m);m.material.dispose();}marks=[];dust=[]
@@ -1430,13 +1451,13 @@ function buttons(id,names,cb){
  names.forEach((name,i)=>{let b=document.createElement('button');b.textContent=name;b.onclick=()=>{cb(i);configure();draw()};$(id).append(b)})
 }
 buttons('maps',tracks.map(p=>p[0]),i=>{level=i;urban=i===0;race=i===1})
-buttons('density',['Без трафика','42 авто','84 авто'],i=>density=i)
+buttons('density',['Без трафика','4 авто','Средний','Плотный'],i=>density=i)
 function select(id,n){Array.from($(id).children).forEach((el,i)=>el.classList.toggle('sel',i===n))}
 let tab=1,pageNo=0
 function paintMenu(){
  select('tabs',tab)
  $('maps').hidden=!tab;$('choices').hidden=$('pages').hidden=!!tab
- $('density').hidden=(!urban&&level!==9&&level!==11)||!tab;Array.from($('density').children).forEach((el,i)=>el.textContent=(level===11?(weakMode?['Без трафика','6 авто','12 авто']:['Без трафика','18 авто','36 авто']):level===9?(weakMode?['Без трафика','5 авто','10 авто']:['Без трафика','16 авто','32 авто']):(weakMode?['Без трафика','12 авто','24 авто']:['Без трафика','42 авто','84 авто']))[i])
+ $('density').hidden=(!urban&&level!==9&&level!==11)||!tab;Array.from($('density').children).forEach((el,i)=>el.textContent=i===0?'Без трафика':trafficCap(level,i)+' авто')
  $('selected').textContent=tab?tracks[level][0]:spec.name
  $('stats').textContent=tab?tracks[level][1]:spec.mass+' кг  ·  '+spec.kw+' кВт  ·  '+(spec.split===1?'Передний привод':spec.split===0?'Задний привод':'Полный привод')
  $('tip').textContent=tab?'Машина · '+spec.name:'Карта · '+tracks[level][0]
@@ -2235,7 +2256,7 @@ function capture(force=false){if(!force&&simClock-lastCapture<(weakMode?.20:.075
  if(skinDamage!==skinRevision||!skinVersion){skinDamage=skinRevision;skinVersion=pieces.map(capturePart);}
  if(trailerReplayRevision!==trailerRevision){trailerReplayRevision=trailerRevision;trailerReplayVersion=trailerPieces.map(capturePart);}
  let trafficList=level===11?ukFleet:level===9?highwayTraffic:urban?fleet:[],objects=[car,body,busModel,truckModel,trailerRig,trailerPivot,engineAssembly,lamps,...dummyRigs.flatMap(d=>[d.root,d.torso,d.head]),...wheels.flatMap(w=>[w.p,w.rotor]),...panels.map(p=>p.p),...panes],aiSkins=[];
- for(let o of trafficList){objects.push(o.p);if(weakMode&&!o.p.visible&&!o.broken&&!o.split)continue;for(let m of o.p.children)if(m.userData.tire||m.userData.bumperEnd)objects.push(m);
+ for(let o of trafficList){objects.push(o.p);if(!o.p.parent)continue;if(weakMode&&!o.p.visible&&!o.broken&&!o.split)continue;for(let m of o.p.children)if(m.userData.tire||m.userData.bumperEnd)objects.push(m);
  if(o.truck){objects.push(o.cabBumper,o.truckGlass);}
  if(o.skin&&o.skinRev>0){if(!o.replayCache||o.replayCache.rev!==o.skinRev)o.replayCache={rev:o.skinRev,arrays:o.skin.map(capturePart)};aiSkins.push([o,o.replayCache.arrays]);}
  }
@@ -2254,7 +2275,7 @@ function applyInterpolated(before,after,clock){
 function stopReplay(){if(!replay)return;applyFrame(replay.end);replay=null;displayGrip=null;clearInput();replayButton.textContent='Повтор';$('note').textContent=paused?'Пауза':'';}
 replayButton.onclick=()=>{if(replay){stopReplay();return;}if(history.length<2){message('Сначала проедьте немного');return;}capture(true);let end=history[history.length-1],start=history.findIndex(f=>f.time>=crashMark-3);if(crashMark<simClock-9||start<0)start=0;replay={frames:history.slice(start),end,clock:history[start].time,skin:null,aiVersions:new Map(),fragmentObjects:new Set(history.slice(start).flatMap(f=>f.fragments.map(r=>r[0])))};replayButton.textContent='Стоп';keys={};};
 let oldKey=onkeydown;onkeydown=e=>{if(e.code==='KeyV'&&!menu&&!e.repeat){replayButton.click();return;}oldKey(e);};
-urban=false;race=false;level=11;density=2;model=21;tab=0;pageNo=2;
+urban=false;race=false;level=11;density=1;model=21;tab=0;pageNo=2;
 configure();if(startupMode!=='hd')setPerformance(startupMode,false,false);garage(true);
 
 let last=performance.now()

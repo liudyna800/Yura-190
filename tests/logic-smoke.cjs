@@ -22,7 +22,7 @@ if(process.env.NO_WEBGL){assert.equal(typeof sandbox.__testRun,'undefined');asse
 if(process.env.PERF){
  const out=[];
  for(let l of [0,1,2,9,11]) {
-  let metrics=run(`setPerformance('weak',false);level=${l};urban=level===0;race=level===1;model=21;density=2;configure();garage(false);draw();R.stats`);
+  let metrics=run(`setPerformance('weak',false);level=${l};urban=level===0;race=level===1;model=21;density=3;configure();garage(false);draw();R.stats`);
   let start=performance.now();
   run(`keys.KeyW=1;for(let i=0;i<180;i++)step(1/60);`);
   let ms=performance.now()-start;
@@ -31,6 +31,7 @@ if(process.env.PERF){
  console.log('PERF',JSON.stringify(out));process.exit(0);
 }
 if(process.env.AUTO_WEAK){assert.ok(run("qualityMode==='weak'&&C.far===180"));console.log('automatic weak startup PASS');}
+assert.equal(run('density'),1);assert.equal(run('ukFleet.filter(o=>o.p.visible).length'),4);console.log('default traffic: 4 PASS');
 console.log('initialized',run('[level,model,cars.length,tracks.length,menu]'));
 let errors=[];
 for(let l=0;l<12;l++){try{run(`level=${l};urban=level===0;race=level===1;model=21;configure();garage(false);keys.KeyW=1;for(let i=0;i<100;i++)step(1/120);if(![x,y,z,v,u,rpm].every(Number.isFinite))throw Error("nonfinite");draw();`);console.log('map',l,'ok',run('[x,z,v]'));}catch(e){errors.push('map '+l+' '+e.stack);}}
@@ -70,6 +71,8 @@ if(process.env.WEAK_TEST){
  ['restore unchanged parts and replay share',`model=21;level=2;configure();garage(false);let p=pieces[0],version=p.att.version,c1=capturePart(p);restore(pieces);let c2=capturePart(p);c1===c2&&p.att.version===version`],
  ['damaged geometry survives replay and resets exactly',`model=21;level=2;urban=race=false;configure();garage(false);capture(true);v=22;hit(22,0,1);for(let i=0;i<40;i++){step(1/60);simClock+=1/60;capture();}let before=pieces.map(p=>p.att.array.slice());replayButton.click();applyFrame(replay.frames[0]);stopReplay();let exact=pieces.every((p,i)=>p.att.array.every((v,j)=>v===before[i][j]));reset();exact&&pieces.every(p=>p.att.array.every((v,i)=>v===p.orig[i]))&&damage===0`],
  ['comfortable adaptive resolution floor',`weakScale=.85;perfWindow=0;tuneWeak(1500,.08,70);weakScale===.85`],
+ ['exact four traffic cars on each road map in all qualities',`(()=>{for(let q of ['weak','eco','hd'])for(let l of [0,9,11]){setPerformance(q,false);level=l;urban=l===0;race=false;density=1;configure();let a=l===0?fleet:l===9?highwayTraffic:ukFleet,root=l===0?town:l===9?highway:ukCity;if(a.filter(o=>o.p.visible).length!==4||a.filter(o=>o.p.parent===root).length!==4)return false;reset();if(a.filter(o=>o.p.visible).length!==4)return false;garage(false);for(let i=0;i<60;i++)step(1/60);if(a.filter(o=>o.p.visible).length!==4)return false;}return true;})()`],
+ ['traffic density options detach unused models',`(()=>{for(let q of ['weak','hd'])for(let l of [0,9,11]){setPerformance(q,false);level=l;urban=l===0;race=false;for(let n of [0,1,2,3]){density=n;configure();let a=l===0?fleet:l===9?highwayTraffic:ukFleet,root=l===0?town:l===9?highway:ukCity,expected=trafficCap(l,n);if(a.filter(o=>o.p.visible).length!==expected||a.filter(o=>o.p.parent===root).length!==expected)return false;}}density=1;configure();return true;})()`],
  ['restores HD settings',`setPerformance('hd',false);C.far===850&&!weakMode&&staticBatches.every(b=>b.mesh.material===b.original)`]
  ])try{assert.equal(run(t[1]),true);console.log(t[0],'PASS');}catch(e){errors.push(t[0]+' '+e.stack);}
 }
