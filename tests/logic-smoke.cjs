@@ -12,12 +12,25 @@ for(let m of s.split('<script>')[0].matchAll(/<button[^>]*data-(k|weather)="([^"
 for(let id of ['carsTab','mapsTab'])get('tabs').append(get(id));
 const body=element('body'), nav=element('nav'), listeners={};
 const sandbox={console,innerWidth:390,innerHeight:844,devicePixelRatio:2,performance:{now:()=>0},requestAnimationFrame:noop,setTimeout:noop,clearTimeout:noop,addEventListener:(id,fn)=>{listeners[id]=fn;},location:{reload:noop},localStorage:{getItem:()=>null,setItem:noop},document:{body,hidden:false,visibilityState:'visible',getElementById:get,createElement:element,querySelector:q=>q==='nav'?nav:null,querySelectorAll:q=>q==='[data-k]'?all.filter(x=>x.dataset.k):q==='[data-weather]'?all.filter(x=>x.dataset.weather):[],addEventListener:(id,fn)=>{listeners[id]=fn;}}};
+if(process.env.AUTO_WEAK)sandbox.navigator={hardwareConcurrency:4,deviceMemory:4};
 sandbox.window=sandbox;const context=vm.createContext(sandbox);vm.runInContext(scripts[0],context);
-const Renderer=class{constructor(){if(process.env.NO_WEBGL)throw Error('test WebGL unavailable');this.domElement=element('canvas');this.shadowMap={};}setPixelRatio(){}setSize(){}render(s,c){s.updateMatrixWorld(true);c.updateMatrixWorld(true);}};sandbox.THREE.WebGLRenderer=Renderer;
+const Renderer=class{constructor(){if(process.env.NO_WEBGL)throw Error('test WebGL unavailable');this.domElement=element('canvas');this.shadowMap={};}setPixelRatio(){}setSize(){}render(s,c){s.updateMatrixWorld(true);c.updateMatrixWorld(true);if(process.env.PERF){const T=sandbox.THREE,f=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));let calls=0,triangles=0,instances=0;s.traverseVisible(o=>{if(!o.isMesh&&!o.isLineSegments)return;if(o.frustumCulled&&!f.intersectsObject(o))return;const n=o.isInstancedMesh?o.count:1;if(n<=0)return;calls++;instances+=n;triangles+=n*((o.geometry.index?.count||o.geometry.attributes.position.count)/3);});this.stats={calls,triangles:Math.round(triangles),instances};}}};sandbox.THREE.WebGLRenderer=Renderer;
 const tested=scripts[1].replace(/}\s*$/, 'globalThis.__testRun=source=>eval(source);\n}');
 try{vm.runInContext(tested,context,{timeout:120000});}catch(e){console.error(e.stack);process.exit(2);}
 const run=s=>sandbox.__testRun(s);
 if(process.env.NO_WEBGL){assert.equal(typeof sandbox.__testRun,'undefined');assert.ok(all.some(e=>e.textContent.includes('WebGL')));console.log('WebGL fallback: PASS');process.exit(0);}
+if(process.env.PERF){
+ const out=[];
+ for(let l of [0,1,2,9,11]) {
+  let metrics=run(`setPerformance('weak',false);level=${l};urban=level===0;race=level===1;model=21;density=2;configure();garage(false);draw();R.stats`);
+  let start=performance.now();
+  run(`keys.KeyW=1;for(let i=0;i<180;i++)step(1/60);`);
+  let ms=performance.now()-start;
+  out.push({map:l,...metrics,cpuStepMs:Math.round(ms)});
+ }
+ console.log('PERF',JSON.stringify(out));process.exit(0);
+}
+if(process.env.AUTO_WEAK){assert.ok(run("qualityMode==='weak'&&C.far===180"));console.log('automatic weak startup PASS');}
 console.log('initialized',run('[level,model,cars.length,tracks.length,menu]'));
 let errors=[];
 for(let l=0;l<12;l++){try{run(`level=${l};urban=level===0;race=level===1;model=21;configure();garage(false);keys.KeyW=1;for(let i=0;i<100;i++)step(1/120);if(![x,y,z,v,u,rpm].every(Number.isFinite))throw Error("nonfinite");draw();`);console.log('map',l,'ok',run('[x,z,v]'));}catch(e){errors.push('map '+l+' '+e.stack);}}
@@ -39,4 +52,19 @@ for(let test of [
  ['pause rejects movement input',`onkeydown({code:'KeyW',repeat:false,preventDefault:()=>{}});!keys.KeyW`,true],
  ['touch release after resume',`garage(false);let b=document.querySelectorAll('[data-k]')[4];b.onpointerdown({pointerId:1});let down=keys[b.dataset.k]===1;b.onpointerup({pointerId:1});down&&!keys[b.dataset.k]`,true]
 ])try{let actual=run(test[1]);assert.equal(actual,test[2]);console.log(test[0],'PASS')}catch(e){errors.push(test[0]+' '+e.stack)}
+if(process.env.WEAK_TEST){
+ for(let l=0;l<12;l++){try{
+  assert.ok(run(`setPerformance('weak',false);level=${l};urban=level===0;race=level===1;model=21;configure();garage(false);keys.KeyW=1;for(let i=0;i<90;i++)step(1/60);draw();[x,y,z,v,u,rpm].every(Number.isFinite)&&C.far===180`));console.log('weak map',l,'PASS');
+ }catch(e){errors.push('weak map '+l+' '+e.stack);}}
+ for(let m=0;m<24;m++){try{assert.ok(run(`setPerformance('weak',false);level=11;urban=race=false;model=${m};configure();garage(false);keys.KeyW=1;for(let i=0;i<30;i++)step(1/60);draw();[x,y,z,v,u,rpm].every(Number.isFinite)`));}catch(e){errors.push('weak model '+m+' '+e.stack);}}console.log('weak models',24-errors.filter(x=>x.startsWith('weak model')).length,'/24');
+ for(let t of [
+ ['track grid matches linear scan',`level=1;let ok=true;for(let i=0;i<N;i+=37){let p=path[i],a=closestTrackPoint(p.x+5,p.z-8,true),b=closestTrackPoint(p.x+5,p.z-8,false);if(a.index!==b.index||a.dist!==b.dist)ok=false;}ok`],
+ ['wall grid no lost nearby candidates',`let ok=true;for(let l=0;l<12;l++){level=l;urban=l===0;race=l===1;for(let xx of [-100,0,100])for(let zz of [-300,0,130]){let full=boundaries().filter(w=>abs(xx-w.x)<=w.w/2+7&&abs(zz-w.z)<=w.d/2+7),near=nearbyWalls(xx,zz,7);if(full.some(w=>!near.includes(w)))ok=false;}}ok`],
+ ['traffic LOD restores all actual visibility',`level=11;urban=race=false;configure();garage(false);let a=ukFleet.map(o=>o.p.visible).join(',');draw();a===ukFleet.map(o=>o.p.visible).join(',')&&!trafficProxy.root.visible`],
+ ['weak replay bound',`garage(false);for(let i=0;i<80;i++){simClock+=.21;capture();}history.length===52`],
+ ['smaller resolution responds to load',`weakScale=.6;perfWindow=0;tuneWeak(1500,.06,40);weakScale<.6`],
+ ['yard batching keeps original collision geometry',`level=2;urban=race=false;configure();garage(false);draw();weakYard.source.every(o=>o.visible)&&!weakYard.root.visible&&weakYard.source.length>20`],
+ ['restores HD settings',`setPerformance('hd',false);C.far===850&&!weakMode&&staticBatches.every(b=>b.mesh.material===b.original)`]
+ ])try{assert.equal(run(t[1]),true);console.log(t[0],'PASS');}catch(e){errors.push(t[0]+' '+e.stack);}
+}
 console.log('errors',errors);if(errors.length)process.exitCode=1;
