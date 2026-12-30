@@ -123,7 +123,7 @@ check('replay entry/exit releases gas and accepts no driving input during playba
  key('keydown','KeyW');pointer(gas,'pointerdown',5);assert.ok(!held('KeyW'));click('replay');assert.ok(!run('replay')&&!held('KeyW'));pointer(gas,'pointermove',5);assert.ok(!held('KeyW'));
 });
 check('camera drag responds only to active canvas pointer, ignores after release',()=>{
- start();run('mode=0;orbit=0;draw()');pointer(canvas,'pointerdown',10,120,220);pointer(canvas,'pointermove',10,170,230);assert.equal(run('mode'),0);const before=run('orbit');assert.ok(Math.abs(before)>.1);
+ start();run('mode=0;orbit=0;draw()');pointer(canvas,'pointerdown',10,120,220);pointer(canvas,'pointermove',10,170,230);assert.equal(run('mode'),0);const before=run('orbit');assert.ok(before>.04);
  pointer(canvas,'pointermove',11,210,230);assert.equal(run('orbit'),before,'unrelated pointer hijacked orbit');
  pointer(canvas,'pointerup',10,170,230);const last=run('orbit');pointer(canvas,'pointermove',10,300,230);assert.equal(run('orbit'),last,'camera continues after release');
 });
@@ -153,7 +153,7 @@ check('gas and brake conflict safely stops throttle; keyboard modifier ignored',
 });
 check('camera tap dead zone, vertical drag and pinch zoom with pointer cleanup',()=>{
  start();run('mode=0;resetCameraView();draw()');pointer(canvas,'pointerdown',1,150,230);pointer(canvas,'pointermove',1,154,232);assert.equal(run('mode'),0);pointer(canvas,'pointerup',1,154,232);
- pointer(canvas,'pointerdown',2,160,230);pointer(canvas,'pointermove',2,160,290);assert.equal(run('mode'),0);assert.ok(run('orbitTilt')<.321);pointer(canvas,'pointerup',2,160,290);
+ pointer(canvas,'pointerdown',2,160,230);pointer(canvas,'pointermove',2,160,290);assert.equal(run('mode'),0);assert.ok(run('orbitTilt')>.321);pointer(canvas,'pointerup',2,160,290);
  let zoom=run('orbitZoom');pointer(canvas,'pointerdown',3,100,260);pointer(canvas,'pointerdown',4,200,260);pointer(canvas,'pointermove',4,260,260);assert.ok(run('orbitZoom')<zoom);assert.ok(run('orbitZoom')>=3.8);
  pointer(canvas,'pointerup',4,260,260);pointer(canvas,'pointercancel',3,100,260);assert.equal(run('cameraPointers.size'),0);
  let before=run('orbitZoom');canvas.dispatchEvent(event('wheel',{deltaY:100,deltaMode:0}));assert.ok(run('orbitZoom')>before);
@@ -163,7 +163,7 @@ check('hood and cockpit remain first-person during look gesture; reset and blur 
  start();
  for(let m of [2,4]){
   run('mode='+m+';resetCameraView();draw()');pointer(canvas,'pointerdown',10,180,300);pointer(canvas,'pointermove',10,280,360);
-  assert.equal(run('mode'),m);assert.ok(Math.abs(run('headYaw'))>.1&&Math.abs(run('headPitch'))>.1);
+  assert.equal(run('mode'),m);assert.ok(run('headYaw')>.05&&run('headPitch')<-.04);
   pointer(canvas,'pointerup',10,280,360);assert.equal(run('cameraPointers.size'),0);
   pointer(canvas,'pointerdown',11,180,300);click('reset');assert.ok(run('cameraPointers.size===0&&headYaw===0&&headPitch===0'));
  }

@@ -22,9 +22,9 @@ function driveCamera(kind,axis,dir,type='touch'){
  const rx=C.position.x-x,rz=C.position.z-z;return {yaw:Math.atan2(d.dot(right),d.dot(forward)),pitch:Math.asin(d.y),side:Math.atan2(rx*right.x+rz*right.z,-rx*forward.x-rz*forward.z),elev:Math.atan2(C.position.y-(y+.78),Math.hypot(rx,rz))};})()`);
  const b=measure(),dx=axis==='x'?dir*55:0,dy=axis==='y'?-dir*55:0;
  pointer(canvas,'pointerdown',3701,100,200,{pointerType:type,buttons:1});pointer(canvas,'pointermove',3701,100+dx,200+dy,{pointerType:type,buttons:1});pointer(canvas,'pointerup',3701,100+dx,200+dy,{pointerType:type,buttons:0});run('for(let i=0;i<15;i++)draw(false)');
- const e=measure(),k=axis==='x'?(kind===2||kind===4?'yaw':'side'):kind===2||kind===4?'pitch':'elev';return +(e[k]-b[k]).toFixed(5);
+ const e=measure(),k=axis==='x'?'yaw':'pitch';return +Math.atan2(Math.sin(e[k]-b[k]),Math.cos(e[k]-b[k])).toFixed(5);
 }
-check('camera direct swipe drives real exterior eye position / interior gaze in all four directions',()=>{
+check('camera direct swipe drives actual rendered gaze in all 5 modes and all four directions',()=>{
  const samples=[];for(const type of ['touch','mouse'])for(const m of [0,1,2,3,4])for(const [axis,dir] of [['x',1],['x',-1],['y',1],['y',-1]]){const moved=driveCamera(m,axis,dir,type);samples.push({type,m,axis,dir,moved});}
  const wrong=samples.filter(s=>s.moved*s.dir<.03);
  if(!baseline)assert.equal(wrong.length,0,JSON.stringify(wrong));return {samples:samples.length,wrong:wrong.length,first:wrong[0]};

@@ -1,0 +1,712 @@
+{
+  "sha256": "bf70761694f06cb165dbd065f71688fe1f21e6b1789740a2e71c6cc2eb85ecdc",
+  "directions": [
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "mode": 0,
+      "dx": 35,
+      "dy": 0,
+      "actualYaw": 0.09145328580669235,
+      "actualPitch": 0.0,
+      "worldMarkerNDC": [
+        -0.07317219090932922,
+        -0.001443303403084149
+      ],
+      "fov": 54,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "mode": 0,
+      "dx": -35,
+      "dy": 0,
+      "actualYaw": -0.09145328580669235,
+      "actualPitch": 0.0,
+      "worldMarkerNDC": [
+        0.07317219090932922,
+        -0.001443303403084149
+      ],
+      "fov": 54,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "mode": 0,
+      "dx": 0,
+      "dy": 35,
+      "actualYaw": 0.0,
+      "actualPitch": -0.09145328580669251,
+      "worldMarkerNDC": [
+        0,
+        0.1616143171599879
+      ],
+      "fov": 54,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "mode": 0,
+      "dx": 0,
+      "dy": -35,
+      "actualYaw": 0.0,
+      "actualPitch": 0.0914532858066924,
+      "worldMarkerNDC": [
+        0,
+        -0.1616143171599873
+      ],
+      "fov": 54,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "mode": 1,
+      "dx": 35,
+      "dy": 0,
+      "actualYaw": 0.09145328580669229,
+      "actualPitch": 5.551115123125783e-17,
+      "worldMarkerNDC": [
+        -0.06432135599583315,
+        -0.0021686955399932736
+      ],
+      "fov": 54,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "mode": 1,
+      "dx": -35,
+      "dy": 0,
+      "actualYaw": -0.09145328580669229,
+      "actualPitch": 5.551115123125783e-17,
+      "worldMarkerNDC": [
+        0.06432135599583315,
+        -0.0021686955399932736
+      ],
+      "fov": 54,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "mode": 1,
+      "dx": 0,
+      "dy": 35,
+      "actualYaw": 0.0,
+      "actualPitch": -0.0914532858066926,
+      "worldMarkerNDC": [
+        0,
+        0.14810268280638383
+      ],
+      "fov": 54,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "mode": 1,
+      "dx": 0,
+      "dy": -35,
+      "actualYaw": 0.0,
+      "actualPitch": 0.09145328580669237,
+      "worldMarkerNDC": [
+        0,
+        -0.14810268280638336
+      ],
+      "fov": 54,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "mode": 2,
+      "dx": 35,
+      "dy": 0,
+      "actualYaw": 0.09145328580669236,
+      "actualPitch": -2.0816681711721685e-17,
+      "worldMarkerNDC": [
+        -0.08311259702598463,
+        -0.000305487040258714
+      ],
+      "fov": 54,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "mode": 2,
+      "dx": -35,
+      "dy": 0,
+      "actualYaw": -0.09145328580669236,
+      "actualPitch": -2.0816681711721685e-17,
+      "worldMarkerNDC": [
+        0.08311259702598463,
+        -0.000305487040258714
+      ],
+      "fov": 54,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "mode": 2,
+      "dx": 0,
+      "dy": 35,
+      "actualYaw": 0.0,
+      "actualPitch": -0.09117340958295883,
+      "worldMarkerNDC": [
+        0,
+        0.17943535810944503
+      ],
+      "fov": 54,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "mode": 2,
+      "dx": 0,
+      "dy": -35,
+      "actualYaw": 0.0,
+      "actualPitch": 0.09148257019656464,
+      "worldMarkerNDC": [
+        0,
+        -0.18004720913782504
+      ],
+      "fov": 54,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "mode": 3,
+      "dx": 35,
+      "dy": 0,
+      "actualYaw": 0.09145328580669232,
+      "actualPitch": -1.1102230246251565e-16,
+      "worldMarkerNDC": [
+        -0.0725263889232509,
+        -0.002266036717062081
+      ],
+      "fov": 54,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "mode": 3,
+      "dx": -35,
+      "dy": 0,
+      "actualYaw": -0.09145328580669232,
+      "actualPitch": -1.1102230246251565e-16,
+      "worldMarkerNDC": [
+        0.0725263889232509,
+        -0.002266036717062081
+      ],
+      "fov": 54,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "mode": 3,
+      "dx": 0,
+      "dy": 35,
+      "actualYaw": 0.0,
+      "actualPitch": -0.09145328580669282,
+      "worldMarkerNDC": [
+        0,
+        0.16546680506222244
+      ],
+      "fov": 54,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "mode": 3,
+      "dx": 0,
+      "dy": -35,
+      "actualYaw": 0.0,
+      "actualPitch": 0.09145328580669224,
+      "worldMarkerNDC": [
+        0,
+        -0.1654668050622213
+      ],
+      "fov": 54,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "mode": 4,
+      "dx": 35,
+      "dy": 0,
+      "actualYaw": 0.091453285806692,
+      "actualPitch": -2.6020852139652106e-18,
+      "worldMarkerNDC": [
+        -0.0831688792119675,
+        -4.941507872098117e-05
+      ],
+      "fov": 54,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "mode": 4,
+      "dx": -35,
+      "dy": 0,
+      "actualYaw": -0.091453285806692,
+      "actualPitch": -2.6020852139652106e-18,
+      "worldMarkerNDC": [
+        0.0831688792119675,
+        -4.941507872098117e-05
+      ],
+      "fov": 54,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "mode": 4,
+      "dx": 0,
+      "dy": 35,
+      "actualYaw": 0.0,
+      "actualPitch": -0.09145328580669194,
+      "worldMarkerNDC": [
+        1.263849074825652e-18,
+        0.1799892517436797
+      ],
+      "fov": 54,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "mode": 4,
+      "dx": 0,
+      "dy": -35,
+      "actualYaw": 0.0,
+      "actualPitch": 0.09145328580669207,
+      "worldMarkerNDC": [
+        6.31924537412826e-19,
+        -0.17998925174368002
+      ],
+      "fov": 54,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "mode": 0,
+      "dx": 35,
+      "dy": 0,
+      "actualYaw": 0.0580740849226063,
+      "actualPitch": -5.551115123125783e-17,
+      "worldMarkerNDC": [
+        -0.15830422689736623,
+        -0.0004232049244053141
+      ],
+      "fov": 70,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "mode": 0,
+      "dx": -35,
+      "dy": 0,
+      "actualYaw": -0.0580740849226063,
+      "actualPitch": -5.551115123125783e-17,
+      "worldMarkerNDC": [
+        0.15830422689736623,
+        -0.0004232049244053141
+      ],
+      "fov": 70,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "mode": 0,
+      "dx": 0,
+      "dy": 35,
+      "actualYaw": 0.0,
+      "actualPitch": -0.05807408492260596,
+      "worldMarkerNDC": [
+        0,
+        0.07465034892417483
+      ],
+      "fov": 70,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "mode": 0,
+      "dx": 0,
+      "dy": -35,
+      "actualYaw": 0.0,
+      "actualPitch": 0.05807408492260632,
+      "worldMarkerNDC": [
+        0,
+        -0.07465034892417537
+      ],
+      "fov": 70,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "mode": 1,
+      "dx": 35,
+      "dy": 0,
+      "actualYaw": 0.05807408492260624,
+      "actualPitch": 1.6653345369377348e-16,
+      "worldMarkerNDC": [
+        -0.13906073675013172,
+        -0.000635469257648881
+      ],
+      "fov": 70,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "mode": 1,
+      "dx": -35,
+      "dy": 0,
+      "actualYaw": -0.05807408492260624,
+      "actualPitch": 1.6653345369377348e-16,
+      "worldMarkerNDC": [
+        0.13906073675013172,
+        -0.000635469257648881
+      ],
+      "fov": 70,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "mode": 1,
+      "dx": 0,
+      "dy": 35,
+      "actualYaw": 0.0,
+      "actualPitch": -0.05807408492260635,
+      "worldMarkerNDC": [
+        0,
+        0.06835223965345645
+      ],
+      "fov": 70,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "mode": 1,
+      "dx": 0,
+      "dy": -35,
+      "actualYaw": 0.0,
+      "actualPitch": 0.058074084922606184,
+      "worldMarkerNDC": [
+        0,
+        -0.06835223965345626
+      ],
+      "fov": 70,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "mode": 2,
+      "dx": 35,
+      "dy": 0,
+      "actualYaw": 0.05807408492260619,
+      "actualPitch": 2.7755575615628914e-17,
+      "worldMarkerNDC": [
+        -0.17956499296641532,
+        -8.945286098031726e-05
+      ],
+      "fov": 70,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "mode": 2,
+      "dx": -35,
+      "dy": 0,
+      "actualYaw": -0.05807408492260619,
+      "actualPitch": 2.7755575615628914e-17,
+      "worldMarkerNDC": [
+        0.17956499296641532,
+        -8.945286098031726e-05
+      ],
+      "fov": 70,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "mode": 2,
+      "dx": 0,
+      "dy": 35,
+      "actualYaw": 0.0,
+      "actualPitch": -0.057931897392193454,
+      "worldMarkerNDC": [
+        0,
+        0.0828280043450193
+      ],
+      "fov": 70,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "mode": 2,
+      "dx": 0,
+      "dy": -35,
+      "actualYaw": 0.0,
+      "actualPitch": 0.05805661420059423,
+      "worldMarkerNDC": [
+        0,
+        -0.08300671880938763
+      ],
+      "fov": 70,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "mode": 3,
+      "dx": 35,
+      "dy": 0,
+      "actualYaw": 0.05807408492260627,
+      "actualPitch": -1.6653345369377348e-16,
+      "worldMarkerNDC": [
+        -0.15625132248100096,
+        -0.0006616696497001454
+      ],
+      "fov": 70,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "mode": 3,
+      "dx": -35,
+      "dy": 0,
+      "actualYaw": -0.05807408492260627,
+      "actualPitch": -1.6653345369377348e-16,
+      "worldMarkerNDC": [
+        0.15625132248100096,
+        -0.0006616696497001454
+      ],
+      "fov": 70,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "mode": 3,
+      "dx": 0,
+      "dy": 35,
+      "actualYaw": 0.0,
+      "actualPitch": -0.05807408492260646,
+      "worldMarkerNDC": [
+        0,
+        0.07609970922303642
+      ],
+      "fov": 70,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "mode": 3,
+      "dx": 0,
+      "dy": -35,
+      "actualYaw": 0.0,
+      "actualPitch": 0.05807408492260607,
+      "worldMarkerNDC": [
+        0,
+        -0.076099709223036
+      ],
+      "fov": 70,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "mode": 4,
+      "dx": 35,
+      "dy": 0,
+      "actualYaw": 0.05807408492260624,
+      "actualPitch": -2.168404344971009e-17,
+      "worldMarkerNDC": [
+        -0.17968598619559897,
+        -1.4469698257749828e-05
+      ],
+      "fov": 70,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "mode": 4,
+      "dx": -35,
+      "dy": 0,
+      "actualYaw": -0.05807408492260624,
+      "actualPitch": -2.168404344971009e-17,
+      "worldMarkerNDC": [
+        0.17968598619559895,
+        -1.446969825774983e-05
+      ],
+      "fov": 70,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "mode": 4,
+      "dx": 0,
+      "dy": 35,
+      "actualYaw": 0.0,
+      "actualPitch": -0.05807408492260622,
+      "worldMarkerNDC": [
+        2.1481968107606002e-18,
+        0.08303175389931498
+      ],
+      "fov": 70,
+      "postReleaseDrift": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "mode": 4,
+      "dx": 0,
+      "dy": -35,
+      "actualYaw": 0.0,
+      "actualPitch": 0.05807408492260614,
+      "worldMarkerNDC": [
+        -2.1481968107606017e-18,
+        -0.0830317538993149
+      ],
+      "fov": 70,
+      "postReleaseDrift": 0
+    }
+  ],
+  "driving": [
+    {
+      "mode": 2,
+      "frames": 12,
+      "speedKmh": 13.909530812926386,
+      "fov": 54,
+      "maxFovDrift": 0,
+      "visualScale": 1
+    },
+    {
+      "mode": 4,
+      "frames": 12,
+      "speedKmh": 13.396177263041825,
+      "fov": 54,
+      "maxFovDrift": 0,
+      "visualScale": 1
+    }
+  ],
+  "errors": [],
+  "renderer": {
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "viewport": [
+      844,
+      390
+    ],
+    "visualScale": 1
+  }
+}

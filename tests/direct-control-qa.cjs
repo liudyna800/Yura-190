@@ -21,8 +21,7 @@ check('Touch steering responds quickly at urban speed, centers and reverses symm
 });
 check('Look behind in cabin with direct input and stop exactly on release',()=>{
  run('model=21;level=2;urban=race=false;configure();garage(false);mode=4;paused=false;resetCameraView();draw(false)');
- const w=run('innerWidth'),h=run('innerHeight'),span=Math.min(w,h)*.88;pointer(canvas,'pointerdown',7,20,70);
- pointer(canvas,'pointermove',7,20+span,70);pointer(canvas,'pointerup',7,20+span,70);
+ const span=.7/run('gestureRadiansPerPixel()');for(let i=0;i<3;i++){pointer(canvas,'pointerdown',7,180,300);pointer(canvas,'pointermove',7,180+span,300);pointer(canvas,'pointerup',7,180+span,300);}
  const yaw=run('headYaw');assert.ok(yaw>Math.PI/2&&yaw<Math.PI);assert.equal(run('camHeadYaw'),yaw);
  run('for(let i=0;i<12;i++)draw(false)');assert.equal(run('camHeadYaw'),yaw);const z=run('C.getWorldDirection(new V()).dot(new V(sin(a),0,-cos(a)))');assert.ok(z<0,'cabin cannot look back');return {degrees:yaw*180/Math.PI,lookBehind:true};
 });

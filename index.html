@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="razlom-release" content="2026.12.30-fleet"><title>РАЗЛОМ • Автосимулятор</title>
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="razlom-release" content="2026.12.30-camera-direct-v5"><title>РАЗЛОМ • Автосимулятор</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--ui-bg:#15191d;--ui-elevated:#20252a;--ui-border:#ffffff26;--ui-text:#f3f4f4;--ui-muted:#b1bbc2;--ui-accent:#eaa36f;--safe-top:max(10px,env(safe-area-inset-top));--safe-left:max(12px,env(safe-area-inset-left));--safe-right:max(12px,env(safe-area-inset-right));--safe-bottom:max(12px,env(safe-area-inset-bottom))}
@@ -463,7 +463,7 @@ body.replaying .drive-pad,body.replaying .drive-cluster,body.replaying .drive-ac
     <button id="tuneReset" type="button">Восстановить заводскую настройку</button>
    </div>
    <div class="settingsGroup"><h3>Камера</h3>
-    <p class="tune-hint">Внешний вид: ведите пальцем вправо или вверх, чтобы переместить камеру вправо или выше вокруг машины. В салоне свайп без задержки поворачивает взгляд, можно оглянуться назад. Щипок или колесо меняют приближение. «По курсу» или Home возвращает камеру, не сбрасывая машину.</p>
+    <p class="tune-hint">Свайп вправо/влево поворачивает взгляд вправо/влево; вверх/вниз — вверх/вниз во всех видах. Масштаб меняется только щипком или колёсиком, «По курсу» сбрасывает обзор. В салоне можно оглянуться назад. Щипок или колесо меняют приближение. «По курсу» или Home возвращает камеру, не сбрасывая машину.</p>
     <label class="selectRow" for="cameraSensitivity">Чувствительность<select id="cameraSensitivity"><option value="gentle">Низкая</option><option value="normal">Стандартная</option><option value="fast">Высокая</option></select></label>
     <label class="selectRow" for="cameraFovPref">Угол обзора<select id="cameraFovPref"><option value="normal">Стандартный</option><option value="wide">Широкий</option><option value="narrow">Узкий</option></select></label>
     <label class="selectRow" for="cameraShakePref">Тряска камеры<select id="cameraShakePref"><option value="normal">Обычная</option><option value="soft">Мягкая</option><option value="off">Отключена</option></select></label>
@@ -4011,6 +4011,23 @@ function proxyTraffic(vehicles,hidden){
 const cameraCorners=new Float64Array(48);
 let camCornerCount=0,camFocusX=0,camFocusZ=0,camFloor=0,camCeil=0;
 const cameraAim=new V(),cameraCabEye=new V(),cameraCabDirection=new V(),cameraCabQ=new T.Quaternion();
+let externalManual=null,externalLast=null,gestureWorldHeading=null,garageLastRadius=0;
+function isExteriorLens(){return mode===0||mode===1||mode===3;}
+function beginManualOrbit(holdHeading=false){
+ if(menu){if(!garageOrbit.manual&&garageLastRadius>0)garageOrbit.manual={radius:garageLastRadius,zoom:garageOrbit.zoom};return;}
+ if(!isExteriorLens())return;
+ if(!externalManual&&externalLast){externalManual={radius:externalLast.radius,baseTilt:externalLast.baseTilt,zoom:orbitZoom,fov:C.fov};}
+ if(holdHeading&&gestureWorldHeading===null)gestureWorldHeading=a;
+}
+function endManualHeading(){
+ if(gestureWorldHeading!==null){orbit=angleWrap(orbit+gestureWorldHeading-a);camOrbit=orbit;gestureWorldHeading=null;}
+}
+function gestureRadiansPerPixel(){
+ const rect=cameraCanvas.getBoundingClientRect?.(),height=max(1,rect?.height||innerHeight);
+ const gain=cameraPrefs.sensitivity==='gentle'?.64:cameraPrefs.sensitivity==='fast'?1.45:1;
+ return 2*Math.tan(C.fov*pi/360)/height*gain;
+}
+
 function cameraSubject(){
  camCornerCount=0;camFloor=1e9;camCeil=-1e9;
  function bounds(cx,cy,cz,heading,w,lo,hi,bottom,top){
@@ -4058,13 +4075,17 @@ function externalCamera(){
  const longitudinal=(far?11.8:5.55)*scale,vertical=(far?5.80:2.42)*(heavy?1.55:1);
  let baseRadius=6.43*scale,baseTilt=.321;
  if(!own){const [d,h]=centeredChaseDimensions(longitudinal,vertical);baseRadius=hypot(d+aimAhead,h-(focusY-y));baseTilt=Math.atan2(h-(focusY-y),d+aimAhead);}
- const tilt=clamp(baseTilt+camTilt-.321,.065,1.23),az=a-camOrbit;
- const fov=chaseFov||cameraTargetFov(C.aspect,v);
+ const tiltBase=externalManual?.baseTilt??baseTilt;
+ const tilt=clamp(tiltBase+camTilt-.321,.025,1.23),az=(gestureWorldHeading??a)+camOrbit;
+ const fov=externalManual?.fov??(chaseFov||cameraTargetFov(C.aspect,v));
  const [fit,front]=cameraFit(focusX,focusY,focusZ,az,tilt,fov,C.aspect,.82,.74);
- // At default zoom the whole subject fits even broadside on a portrait phone.
- // Deliberate pinch-in can crop it but cannot move the lens inside the bodywork.
- const r=max(front+.62,max(fit,baseRadius)*camZoom/6.43);
- const bump=clamp(shake,0,.38)*.35*cameraShakeFactor()*sin(performance.now()*.048);
+ // Automatic whole-rig framing is the DEFAULT behind view. On deliberate
+ // look input keep the current radius/optical FOV fixed. Turning the camera
+ // no longer independently zooms or changes height; only a pinch/wheel zooms.
+ // Prevent any manual zoom from moving inside the actual vehicle envelope.
+ const r=max(front+.62,externalManual?externalManual.radius*camZoom/externalManual.zoom:max(fit,baseRadius)*camZoom/6.43);
+ externalLast={radius:r,baseTilt:tiltBase};
+ const bump=externalManual?0:clamp(shake,0,.38)*.35*cameraShakeFactor()*sin(performance.now()*.048);
  C.up.set(0,1,0);C.position.set(focusX-r*cos(tilt)*sin(az),focusY+r*sin(tilt)+bump,focusZ+r*cos(tilt)*cos(az));
  C.lookAt(cameraAim);
 }
@@ -4088,7 +4109,7 @@ function garageCamera(){
  cameraSubject();const fy=camFloor+(camCeil-camFloor)*.51,az=a+garageOrbit.angle+pi,tilt=garageOrbit.tilt;
  cameraAim.set(camFocusX,fy,camFocusZ);
  const [fit,front]=cameraFit(camFocusX,fy,camFocusZ,az,tilt,C.fov,C.aspect,portrait?.84:.50,portrait?.405:.77);
- const radius=max(front+.58,fit*1.08*garageOrbit.zoom);
+ const radius=max(front+.58,garageOrbit.manual?garageOrbit.manual.radius*garageOrbit.zoom/garageOrbit.manual.zoom:fit*1.08*garageOrbit.zoom);garageLastRadius=radius;
  C.position.set(camFocusX-radius*cos(tilt)*sin(az),fy+radius*sin(tilt),camFocusZ+radius*cos(tilt)*cos(az));
  C.lookAt(cameraAim);C.setViewOffset(innerWidth,innerHeight,portrait?0:-innerWidth*.215,portrait?innerHeight*.262:0,innerWidth,innerHeight);
 }
@@ -4102,8 +4123,7 @@ function draw(forceHud=true){
  else if(mode===2&&!menu){
   let d=-1.27,h=1.26;
   if(spec.heavy){d=-2.45*spec.length;h=2.85;}else if(fleetActive){d=fleetActive.hoodZ*spec.length;h=spec.r+spec.height*(fleetActive.hoodY-.39);}
-  const bump=clamp(shake,0,.38)*.35*cameraShakeFactor()*sin(performance.now()*.048);
-  C.position.set(x-d*sin(a),y+h+bump+pitch*1.25,z+d*cos(a));C.lookAt(C.position.x+7*sin(a+camHeadYaw)*cos(camHeadPitch),C.position.y+7*sin(camHeadPitch)+pitch*7-.26,C.position.z-7*cos(a+camHeadYaw)*cos(camHeadPitch));
+  C.position.set(x-d*sin(a),y+h+clamp(pitch*1.25,-.16,.16),z+d*cos(a));C.lookAt(C.position.x+7*sin(a+camHeadYaw)*cos(camHeadPitch),C.position.y+7*sin(camHeadPitch)+pitch*7-.26,C.position.z-7*cos(a+camHeadYaw)*cos(camHeadPitch));
  }
  if(!menu&&outside){
  let eye=cameraAim,delta=C.position.clone().sub(eye),limit=1
@@ -4144,10 +4164,13 @@ function draw(forceHud=true){
   C.lookAt(cameraCabDirection.add(C.position));
  }else C.up.set(0,1,0);
   C.near=!menu&&(mode===2||mode===4)?.065:!menu&&cameraWallScale<.45?.12:.30;
- const fovGoal=cameraTargetFov(C.aspect,v);
- chaseFov=chaseFov?mix(chaseFov,fovGoal,paused?1:1-Math.exp(-6*clamp(frameClock||1/60,1/240,.08))):fovGoal;
+ const firstPerson=!menu&&(mode===2||mode===4);
+ // A fixed optical lens in first person: acceleration, gear changes and
+ // quality resizes never create an unintended zoom. Only intentional pinch.
+ const fovGoal=cameraTargetFov(C.aspect,firstPerson?0:v);
+ chaseFov=firstPerson?fovGoal:(chaseFov?mix(chaseFov,fovGoal,paused?1:1-Math.exp(-6*clamp(frameClock||1/60,1/240,.08))):fovGoal);
  // Only speed-related FOV changes are damped. Pinch applies on this frame.
- C.fov=clamp(chaseFov*(!menu&&(mode===2||mode===4)?clamp(camZoom/6.43,.68,1.20):1),32,95);if(menu)garageCamera();else if(C.view?.enabled)C.clearViewOffset();}
+ C.fov=(!menu&&isExteriorLens()&&externalManual)?externalManual.fov:clamp(chaseFov*(!menu&&(mode===2||mode===4)?clamp(camZoom/6.43,.68,1.20):1),32,95);if(menu)garageCamera();else if(C.view?.enabled)C.clearViewOffset();}
  if(level===12)updateEastChunks(x,z,C.position.x,C.position.z);if((level===13||level===14)&&(menu||mode===0||mode===1||mode===3)&&C.position.y<streetSupportHeight(level,C.position.x,C.position.z)+.60){C.position.y=streetSupportHeight(level,C.position.x,C.position.z)+.60;C.lookAt(cameraAim);}
  weatherFrame(frameClock);C.updateProjectionMatrix()
  sky.position.copy(C.position);sun.target.position.set(x,(level===13||level===14)?y:0,z);if(astraEnv.mode==='classic')sun.position.set(x-52,sun.target.position.y+48,z-51);else sun.position.copy(sun.target.position).addScaledVector(astraSunVector,81)
@@ -4186,9 +4209,9 @@ $('reset').onclick=()=>{reset();astraSetupSettle(.005);draw()}
 // Camera pointers are exclusively acquired on the rendering canvas -- never on pedals/HUD.
 const cameraPointers=new Map(), cameraCanvas=R.domElement;
 let cameraGesture=null,cameraInputDirty=false,orbit=0,orbitTilt=.321,orbitZoom=6.43,headYaw=0,headPitch=0;
-const garageOrbit={angle:2.26,tilt:Math.atan(.28),zoom:1};
+const garageOrbit={angle:2.26,tilt:Math.atan(.28),zoom:1,manual:null};
 function garageInspectRotate(delta){garageOrbit.angle=Math.atan2(sin(garageOrbit.angle+delta),cos(garageOrbit.angle+delta));if(menu)draw(false);}
-function garageInspectHome(){garageOrbit.angle=2.26;garageOrbit.tilt=Math.atan(.28);garageOrbit.zoom=1;if(menu)draw(false);}
+function garageInspectHome(){garageOrbit.angle=2.26;garageOrbit.tilt=Math.atan(.28);garageOrbit.zoom=1;garageOrbit.manual=null;garageLastRadius=0;if(menu)draw(false);}
 $('inspectLeft').onclick=()=>garageInspectRotate(-pi/4);
 $('inspectRight').onclick=()=>garageInspectRotate(pi/4);
 $('inspectHome').onclick=garageInspectHome;
@@ -4199,7 +4222,7 @@ let cameraModeLabel=-1,cameraMotionMode=-1;
 const cameraHomeButton=$('camHome');
 const cameraNames=['Позади','Дальний','Капот','Обзор','Салон'];
 // Camera comfort preferences are deliberately separate from the physics and replay state.
-const cameraPrefsKey='razlom-camera-v3';
+const cameraPrefsKey='razlom-camera-v4';
 function cameraPrefsSanitize(raw){
  const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  return {fov:['normal','wide','narrow'].includes(raw?.fov)?raw.fov:'normal',
@@ -4211,7 +4234,7 @@ function cameraPrefsSanitize(raw){
 let cameraPrefs=cameraPrefsSanitize(null);
 try{const saved=localStorage.getItem(cameraPrefsKey);if(saved)cameraPrefs=cameraPrefsSanitize(JSON.parse(saved));else{
  // Direct axes are the new default, even if a previous camera experiment saved an inversion.
- const old=JSON.parse(localStorage.getItem('razlom-camera-v2')||'null');cameraPrefs=cameraPrefsSanitize({...old,dragX:'direct',dragY:'direct'});localStorage.setItem(cameraPrefsKey,JSON.stringify(cameraPrefs));
+ const old=JSON.parse(localStorage.getItem('razlom-camera-v3')||localStorage.getItem('razlom-camera-v2')||'null');cameraPrefs=cameraPrefsSanitize({...old,dragX:'direct',dragY:'direct'});localStorage.setItem(cameraPrefsKey,JSON.stringify(cameraPrefs));
 }}catch{}
 function cameraShakeFactor(){return cameraPrefs.shake==='off'?0:cameraPrefs.shake==='soft'?.32:1;}
 function cameraTargetFov(aspect,speed){
@@ -4226,22 +4249,22 @@ function setCameraPreference(key,value,save=true){
  if(save){try{localStorage.setItem(cameraPrefsKey,JSON.stringify(cameraPrefs));}catch{}}
 }
 for(const [key,id] of [['fov','cameraFovPref'],['shake','cameraShakePref'],['speed','cameraSpeedPref'],['dragX','cameraDragX'],['dragY','cameraDragY'],['sensitivity','cameraSensitivity']]){
- const el=$(id);if(el)el.onchange=()=>{setCameraPreference(key,el.value);chaseFov=0;if(!menu)draw(false);};
+ const el=$(id);if(el)el.onchange=()=>{setCameraPreference(key,el.value);if(key==='fov'||key==='speed'){externalManual=null;chaseFov=0;}if(!menu)draw(false);};
 }
 setCameraPreference('fov',cameraPrefs.fov,false);
 function updateCameraLabel(){
- const home=cameraHomeButton;if(home){const neutral=abs(orbit)<.002&&abs(orbitTilt-.321)<.002&&abs(orbitZoom-6.43)<.008&&abs(headYaw)+abs(headPitch)<.002;const hide=menu||neutral||!!replay?.cine;if(home.hidden!==hide)home.hidden=hide;}
+ const home=cameraHomeButton;if(home){const neutral=!externalManual&&abs(orbit)<.002&&abs(orbitTilt-.321)<.002&&abs(orbitZoom-6.43)<.008&&abs(headYaw)+abs(headPitch)<.002;const hide=menu||neutral||!!replay?.cine;if(home.hidden!==hide)home.hidden=hide;}
  if(cameraModeLabel===mode)return;cameraModeLabel=mode;const b=$('cam'),name=cameraNames[mode]||cameraNames[0];
  const label=b.querySelector?.('[data-camera-label]');
  if(label)label.textContent=name;else if(!b.children?.length)b.textContent=name;
  b.title='Камера: '+name+' · нажмите для смены (C)';b.setAttribute('aria-label',b.title);
 }
 function clearCameraPointers(){
- const ids=[...cameraPointers.keys()];cameraPointers.clear();cameraGesture=null;cameraInputDirty=false;
+ const ids=[...cameraPointers.keys()];endManualHeading();cameraPointers.clear();cameraGesture=null;cameraInputDirty=false;
  for(const id of ids){try{if(cameraCanvas.hasPointerCapture?.(id))cameraCanvas.releasePointerCapture(id);}catch{}}
 }
 function resetCameraView(){
- clearCameraPointers();orbit=camOrbit=0;orbitTilt=camTilt=.321;orbitZoom=camZoom=6.43;
+ clearCameraPointers();externalManual=null;externalLast=null;gestureWorldHeading=null;orbit=camOrbit=0;orbitTilt=camTilt=.321;orbitZoom=camZoom=6.43;
  chaseD=chaseH=chaseFov=0;cameraWallScale=1;cameraChaseReady=false;
  headYaw=camHeadYaw=headPitch=camHeadPitch=0;cameraMotionMode=mode;updateCameraLabel();
 }
@@ -4279,13 +4302,24 @@ function cameraRebase(afterPinch=false){
   const dist=cameraPinchDistance();cameraGesture={kind:'pinch',startDistance:dist,lastDistance:dist,active:false};
  }else if(cameraPointers.size===1){
   if(afterPinch){cameraGesture={kind:'hold'};return;}
-  const [id,p]=cameraPointers.entries().next().value;cameraGesture={kind:'drag',id,startX:p.x,startY:p.y,lastX:p.x,lastY:p.y,active:false,threshold:1};
+  const [id,p]=cameraPointers.entries().next().value;cameraGesture={kind:'drag',id,startX:p.x,startY:p.y,lastX:p.x,lastY:p.y,active:false,threshold:1,radPerPixel:gestureRadiansPerPixel()};
  }else cameraGesture=null;
 }
 cameraCanvas.style.touchAction='none';
 cameraCanvas.onpointerdown=e=>{
  if(menu&&tab!==0||cameraPointers.has(e.pointerId)||cameraPointers.size>=2||(e.pointerType==='mouse'&&e.button!==0))return;
  if(cameraPointers.size&&e.pointerType==='mouse')return;
+ if(!menu&&e.pointerType==='touch'){
+  // Reserve a small hit-slop around the real drive controls. A thumb that
+  // narrowly misses a pedal must not start a camera gesture.
+  for(const id of ['steerWheel','steerMode','gasPedal','brakePedal','handbrakePedal']){
+   const control=$(id);if(!control||control.hidden)continue;
+   const b=control.getBoundingClientRect?.();if(!b||b.width<1||b.height<1)continue;
+   if(e.clientX>=b.left-9&&e.clientX<=b.right+9&&e.clientY>=b.top-9&&e.clientY<=b.bottom+9)return;
+  }
+  if(cameraPointers.size===1){const p=cameraPointers.values().next().value;
+   if(hypot(e.clientX-p.x,e.clientY-p.y)>max(120,min(innerWidth,innerHeight)*.70))return;}
+ }
  // A mouse and a touch must not become an accidental two-finger zoom.
  if([...cameraPointers.values()].some(p=>p.type==='mouse'))return;
  e.preventDefault?.();cameraPointers.set(e.pointerId,{x:e.clientX,y:e.clientY,type:e.pointerType});
@@ -4297,7 +4331,7 @@ cameraCanvas.onpointermove=e=>{
  e.preventDefault?.();p.x=e.clientX;p.y=e.clientY;const g=cameraGesture;if(!g)return;
  if(g.kind==='pinch'){
   const dist=cameraPinchDistance();if(dist<12)return;
-  if(!g.active){if(abs(dist-g.startDistance)<1)return;g.active=true;}
+  if(!g.active){if(abs(dist-g.startDistance)<max(5,g.startDistance*.025))return;g.active=true;beginManualOrbit(true);}
   if(g.lastDistance>=12){if(menu)garageOrbit.zoom=clamp(garageOrbit.zoom*g.lastDistance/dist,.8,1.55);else orbitZoom=clamp(orbitZoom*g.lastDistance/dist,3.8,19);}
   g.lastDistance=dist;cameraRedraw();return;
  }
@@ -4305,28 +4339,25 @@ cameraCanvas.onpointermove=e=>{
  if(!g.active){
   const span=hypot(p.x-g.startX,p.y-g.startY);
   if(span<g.threshold)return;
-  g.active=true;
+  g.active=true;beginManualOrbit(true);
   // Carry the entire displacement on first meaningful motion, not a lost 8px.
   g.lastX=g.startX;g.lastY=g.startY;
  }
  const dx=p.x-g.lastX,dy=p.y-g.lastY;
  g.lastX=p.x;g.lastY=p.y;
- // Distances are CSS pixels, converted to fractions of the viewport. Screen density
- // therefore cannot change the angle. A right swipe moves an external camera to its
- // screen-right; from inside the car, where the eye is fixed, it turns the gaze right.
- const gain=cameraPrefs.sensitivity==='gentle'?.64:cameraPrefs.sensitivity==='fast'?1.45:1;
- // Equal angular sensitivity per CSS pixel in both axes; use the shorter
- // viewport dimension so portrait rotation no longer changes one axis alone.
- const pixels=max(1,min(innerWidth,innerHeight)),radPerPixel=2.65*gain/pixels;
+ // Rotation is proportional to the actual projected pixel displacement, not
+ // an arbitrary multiple of the shorter screen edge. Equal gains on X/Y.
+ // The physical rendered gaze (not orbit position) turns toward the finger.
+ const radPerPixel=g.radPerPixel;
  const lookX=dx*radPerPixel*(cameraPrefs.dragX==='invert'?-1:1);
  const lookY=dy*radPerPixel*(cameraPrefs.dragY==='invert'?-1:1);
- if(menu){garageOrbit.angle=angleWrap(garageOrbit.angle-lookX);garageOrbit.tilt=clamp(garageOrbit.tilt-lookY,.09,.98);}
- else if(mode===0||mode===1||mode===3){orbit=angleWrap(orbit+lookX);orbitTilt=clamp(orbitTilt-lookY,.075,1.18);}
+ if(menu){garageOrbit.angle=angleWrap(garageOrbit.angle+lookX);garageOrbit.tilt=clamp(garageOrbit.tilt+lookY,.025,1.23);}
+ else if(isExteriorLens()){orbit=angleWrap(orbit+lookX);const base=externalManual?.baseTilt??(externalLast?.baseTilt??.321);orbitTilt=clamp(orbitTilt+lookY,.321+.025-base,.321+1.23-base);}
  else if(mode===2||mode===4){headYaw=mode===4?angleWrap(headYaw+lookX):clamp(headYaw+lookX,-1.46,1.46);headPitch=clamp(headPitch-lookY,-.55,.62);}
  cameraRedraw();
 };
 function finishCameraPointer(e){
- if(!cameraPointers.delete(e.pointerId))return;cameraRebase(cameraGesture?.kind==='pinch');
+ if(!cameraPointers.delete(e.pointerId))return;if(!cameraPointers.size)endManualHeading();cameraRebase(cameraGesture?.kind==='pinch');
  try{if(cameraCanvas.hasPointerCapture?.(e.pointerId))cameraCanvas.releasePointerCapture(e.pointerId);}catch{}
 }
 cameraCanvas.onpointerup=finishCameraPointer;cameraCanvas.onpointercancel=finishCameraPointer;cameraCanvas.onlostpointercapture=finishCameraPointer;
@@ -4334,7 +4365,7 @@ document.addEventListener('pointerup',finishCameraPointer,true);
 document.addEventListener('pointercancel',finishCameraPointer,true);
 addEventListener('pagehide',clearCameraPointers);
 cameraCanvas.onwheel=e=>{
- if(menu&&tab!==0)return;e.preventDefault?.();
+ if(menu&&tab!==0)return;e.preventDefault?.();beginManualOrbit();
  let delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1),factor=Math.exp(clamp(delta,-160,160)*.0025);if(menu)garageOrbit.zoom=clamp(garageOrbit.zoom*factor,.8,1.55);else orbitZoom=clamp(orbitZoom*factor,3.8,19);cameraRedraw();
 };
 window.addEventListener?.('blur',clearCameraPointers);
@@ -10721,7 +10752,7 @@ let last=performance.now()
 let acc=0
 function loop(now){
  let dt=max(0,min(.12,(now-last)/1000));last=now;let drawCost=-1;
- let renderDue=!weakMode||now-renderStamp>=frameInterval-1||(cameraInputDirty&&now-renderStamp>=15);
+ let renderDue=!weakMode||cameraInputDirty||now-renderStamp>=frameInterval-1;
  if(renderDue){frameClock=weakMode?min(.12,Math.max(dt,(now-renderStamp)/1000)):dt;renderStamp=now;}
  if(replay&&!menu){replayAdvance(dt);if(renderDue&&(replay.playing||replay.dirty||cameraInputDirty)){let start=performance.now();replayPresent();draw(false);drawCost=performance.now()-start;}}
  else if(!paused&&!menu){let tick=weakMode?1/60:1/120;acc+=dt*(slow?.25:1);if(weakMode)acc=min(acc,tick*6);while(acc>=tick){step(tick);simClock+=tick;acc-=tick;}capture();if(renderDue){let start=performance.now();draw(false);drawCost=performance.now()-start;}}

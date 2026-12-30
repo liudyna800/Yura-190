@@ -50,26 +50,31 @@ check('pinch survivor cannot rotate or switch a camera; pinch in cockpit changes
  }
  return {lenses:5};
 });
-check('camera responds immediately, uses equal axis gain and never drifts after release',()=>{
- config(21);const angles=[],samples=[];
- for(const [w,h,d] of [[390,844,1],[780,1688,3],[1280,720,2]]){
-  dimensions(w,h,d);const span=Math.min(w,h)*.20;
-  for(const mode of [0,1,2,3,4])for(const [dx,dy] of [[span,0],[-span,0],[0,span],[0,-span]]){
-   run(`mode=${mode};paused=false;resetCameraView();draw(false)`);const before=read('[orbit,orbitTilt,headYaw,headPitch]');
-   pointer(canvas,'pointerdown',92,30,Math.max(60,span+5));pointer(canvas,'pointermove',92,30+dx,Math.max(60,span+5)+dy);
-   const target=read('[orbit,orbitTilt,headYaw,headPitch]'),actual=read('[camOrbit,camTilt,camHeadYaw,camHeadPitch]');
-   assert.deepEqual(actual,target,'camera updates on the pointer event, not after a damping delay');
-   const interior=mode===2||mode===4,ij=interior?(dx?2:3):(dx?0:1),other=interior?(dx?3:2):(dx?1:0);
-   assert.ok((target[ij]-before[ij])*(dx||-dy)>0,'wrong axis direction');
-   assert.ok(Math.abs(target[other]-before[other])<1e-10,'cross-axis movement'); // vertical limits may clamp downward
-   if(dx>0&&mode===3)angles.push(target[0]);
-   pointer(canvas,'pointerup',92,30+dx,Math.max(60,span+5)+dy);
-   run('for(let i=0;i<8;i++)draw(false);');assert.deepEqual(read('[camOrbit,camTilt,camHeadYaw,camHeadPitch]'),actual,'camera drift after release');
-   samples.push([w,h,mode,dx,dy,target[ij]-before[ij]]);
+check('all five rendered cameras follow pixels, keep both axes independent and stop on release',()=>{
+ config(21);const samples=[];
+ for(const [w,h,dpr] of [[390,844,1],[780,1688,3],[1280,720,2]]){
+  dimensions(w,h,dpr);
+  for(const m of [0,1,2,3,4])for(const [sx,sy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   run(`mode=${m};a=0;v=0;paused=false;resetCameraView();draw(false)`);
+   const ratio=run('gestureRadiansPerPixel()'),delta=.07,span=delta/ratio,dx=sx*span,dy=-sy*span;
+   const get=()=>read(`(()=>{C.updateMatrixWorld(true);const v=C.getWorldDirection(new V());return {yaw:Math.atan2(v.x,-v.z),pitch:Math.asin(v.y),r:C.position.distanceTo(cameraAim),y:C.position.y,fov:C.fov}})()`);
+   const before=get();pointer(canvas,'pointerdown',92,160,230);pointer(canvas,'pointermove',92,160+dx,230+dy);
+   const target=read('[orbit,orbitTilt,headYaw,headPitch]'),actual=read('[camOrbit,camTilt,camHeadYaw,camHeadPitch]');assert.deepEqual(actual,target);
+   run('draw(false)');const after=get();
+   const yaw=Math.atan2(Math.sin(after.yaw-before.yaw),Math.cos(after.yaw-before.yaw)),pitch=after.pitch-before.pitch;
+   assert.ok(sx?Math.abs(yaw-delta*sx)<.004&&Math.abs(pitch)<.004:Math.abs(yaw)<.004&&Math.abs(pitch-delta*sy)<.004,JSON.stringify({m,sx,sy,yaw,pitch}));
+   if([0,1,3].includes(m)){assert.ok(Math.abs(after.r-before.r)<.001,JSON.stringify({m,before,after}));if(sx)assert.ok(Math.abs(after.y-before.y)<.001,'horizontal swipe changed elevation');assert.equal(before.fov,after.fov);}
+   pointer(canvas,'pointerup',92,160+dx,230+dy);run('for(let j=0;j<15;j++)draw(false)');assert.deepEqual(get(),after,'camera drift after release');samples.push([w,h,dpr,m,sx,sy]);
   }
  }
- assert.ok(Math.max(...angles)-Math.min(...angles)<1e-6);assert.ok(angles.every(n=>Math.abs(n-.53)<1e-6));
- return {samples:samples.length,degrees:angles.map(n=>+(n*180/Math.PI).toFixed(2)),postReleaseDrift:0};
+ return {samples:samples.length,angleDeg:4.010704565915763,postReleaseDrift:0};
+});
+check('manual chase holds world heading while the vehicle turns, and releases without snap',()=>{
+ config(21);dimensions(844,390);run('mode=0;a=0;v=0;resetCameraView();draw(false)');
+ pointer(canvas,'pointerdown',94,150,160);pointer(canvas,'pointermove',94,200,160);run('draw(false)');const before=run('Math.atan2(C.getWorldDirection(new V()).x,-C.getWorldDirection(new V()).z)');
+ run('a=.5;draw(false)');const held=run('Math.atan2(C.getWorldDirection(new V()).x,-C.getWorldDirection(new V()).z)');assert.ok(Math.abs(before-held)<1e-9);
+ pointer(canvas,'pointerup',94,200,160);run('draw(false)');const released=run('Math.atan2(C.getWorldDirection(new V()).x,-C.getWorldDirection(new V()).z)');assert.ok(Math.abs(released-held)<1e-9);
+ run('a=.6;draw(false)');const follow=run('Math.atan2(C.getWorldDirection(new V()).x,-C.getWorldDirection(new V()).z)');assert.ok(Math.abs(follow-released-.1)<1e-9);return {before,held,released,follow};
 });
 check('cab yaw and pitch are metric angles, not distorted by each vehicle body scale',()=>{
  let maxYawErr=0,maxPitchErr=0,n=0;
