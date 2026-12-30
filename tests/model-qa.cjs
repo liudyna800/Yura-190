@@ -51,7 +51,7 @@ check('Dedicated model does not show legacy body/cabin over the curved body',()=
  if(baseline)return;
  config(21);assert.ok(run('!visibleUnder(shell,body)&&!visibleUnder(cabin,body)'),'Legacy body or cabin visible with new sedan');
  run('reset();draw()');assert.ok(run('!visibleUnder(shell,body)&&!visibleUnder(cabin,body)'),'Legacy body/cabin leaked after repair/reset');
- config(0);assert.ok(run('visibleUnder(shell,body)&&visibleUnder(cabin,body)&&!solaris.visible'),'Generic body was accidentally hidden in another car');
+ config(0);assert.ok(run('fleetActive?.id===0&&visibleUnder(fleetActive.root,body)&&!visibleUnder(shell,body)&&!visibleUnder(cabin,body)&&!solaris.visible'),'The newly selected coachwork must replace, not overlap, the shell, generic cabin, and Solaris');
 });
 check('All dedicated Solaris assemblies present and skin weights integrated',()=>{
  if(baseline)return;
@@ -67,7 +67,7 @@ check('Dedicated hood, four doors and two bumpers stay detachable/repairable',()
  assert.ok(data.hood&&data.doors===4&&data.bumpers===2&&data.released>=7&&data.repaired,JSON.stringify(data));return data;
 });
 check('Dedicated wheel set isolates legacy wheels across switches',()=>{
- if(baseline)return;config(21);assert.ok(run('wheels.every(w=>w.solarisVisual?.parent===w.wheel&&w.legacyVisual?.parent!==w.wheel)'));config(0);assert.ok(run('wheels.every(w=>w.legacyVisual?.parent===w.wheel&&w.solarisVisual?.parent!==w.wheel)'));
+ if(baseline)return;config(21);assert.ok(run('wheels.every(w=>w.solarisVisual?.parent===w.wheel&&w.legacyVisual?.parent!==w.wheel)'));config(0);assert.ok(run('wheels.every(w=>w.fleetVisual?.parent===w.wheel&&w.legacyVisual?.parent!==w.wheel&&w.solarisVisual?.parent!==w.wheel)'));
 });
 check('Solaris model bounds relative to sedan chassis',()=>{
  config();let a=JSON.parse(run(`JSON.stringify((()=>{solaris.updateWorldMatrix(true,true);let inv=solaris.matrixWorld.clone().invert(),lo=new V(Infinity,Infinity,Infinity),hi=new V(-Infinity,-Infinity,-Infinity);solaris.traverseVisible(m=>{if(!m.isMesh)return;let q=m.geometry.attributes.position,mat=inv.clone().multiply(m.matrixWorld);for(let i=0;i<q.count;i++){let p=new V().fromBufferAttribute(q,i).applyMatrix4(mat);lo.min(p);hi.max(p)}});return [lo.toArray(),hi.toArray()];})())`));

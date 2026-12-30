@@ -153,7 +153,7 @@ check('gas and brake conflict safely stops throttle; keyboard modifier ignored',
 });
 check('camera tap dead zone, vertical drag and pinch zoom with pointer cleanup',()=>{
  start();run('mode=0;resetCameraView();draw()');pointer(canvas,'pointerdown',1,150,230);pointer(canvas,'pointermove',1,154,232);assert.equal(run('mode'),0);pointer(canvas,'pointerup',1,154,232);
- pointer(canvas,'pointerdown',2,160,230);pointer(canvas,'pointermove',2,160,290);assert.equal(run('mode'),3);assert.ok(run('orbitTilt')>.5);pointer(canvas,'pointerup',2,160,290);
+ pointer(canvas,'pointerdown',2,160,230);pointer(canvas,'pointermove',2,160,290);assert.equal(run('mode'),3);assert.ok(run('orbitTilt')<.321);pointer(canvas,'pointerup',2,160,290);
  let zoom=run('orbitZoom');pointer(canvas,'pointerdown',3,100,260);pointer(canvas,'pointerdown',4,200,260);pointer(canvas,'pointermove',4,260,260);assert.ok(run('orbitZoom')<zoom);assert.ok(run('orbitZoom')>=3.8);
  pointer(canvas,'pointerup',4,260,260);pointer(canvas,'pointercancel',3,100,260);assert.equal(run('cameraPointers.size'),0);
  let before=run('orbitZoom');canvas.dispatchEvent(event('wheel',{deltaY:100,deltaMode:0}));assert.ok(run('orbitZoom')>before);

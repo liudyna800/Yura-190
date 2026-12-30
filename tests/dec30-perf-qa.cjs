@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const harness=fs.readFileSync(path.join(__dirname,'controls-qa.cjs'),'utf8').split("check('all existing HTML")[0];
 const {run,read}=new Function('require','__dirname','process',harness+'\nreturn {run,read};')(require,__dirname,process);
 const check=(name,fn)=>{console.log('PASS',name,JSON.stringify(fn()));};
-const bindingStats='(()=>{const tables=[regularPieces,solarisPieces,busPieces,truckPieces];return tables.map(list=>list.reduce((sum,p)=>sum+(p.bindIds?.byteLength||0)+(p.bindWeights?.byteLength||0)+(p.rootRest?.byteLength||0),0));})()';
+const bindingStats='(()=>{const tables=[...new Set([regularPieces,solarisPieces,busPieces,truckPieces,...(typeof fleetCache==="undefined"?[]:[...fleetCache.values()].map(c=>c.pieces)),...skinBindingLRU])];return tables.map(list=>list.reduce((sum,p)=>sum+(p.bindIds?.byteLength||0)+(p.bindWeights?.byteLength||0)+(p.rootRest?.byteLength||0),0));})()';
 if(process.argv.includes('--bench')){
  const startupBytes=read(bindingStats);
  run(`window.perfTestClock=0;performance.now=()=>perfTestClock;setPerformance('weak',false);level=11;model=21;urban=race=false;density=1;configure();garage(false);draw();`);
@@ -22,10 +22,10 @@ if(process.argv.includes('--bench')){
  process.exit();
 }
 check('Only the starting sedan skin weights are allocated; LRU rebuilds identical original data',()=>{
- const bytes=read(bindingStats);assert.deepEqual(bytes.map(Boolean),[false,true,false,false]);
+ const bytes=read(bindingStats);assert.deepEqual(bytes.slice(0,4).map(Boolean),[false,true,false,false]);assert.ok(bytes.slice(4).every(b=>b===0));
  const data=read(`(()=>{const p=solarisPieces[0],w=p.bindWeights.slice(),ids=p.bindIds.slice(),r=p.rootRest.slice(),b=a=>a.reduce((s,v)=>s+(v.bindIds?.byteLength||0)+(v.bindWeights?.byteLength||0)+(v.rootRest?.byteLength||0),0);
-  let peak=0;for(let m of [22,23,0,21,23,22,21]){model=m;configure();if(!pieces.every(v=>v.bindWeights?.length===8*v.att.count&&v.rootRest?.length===3*v.att.count))throw Error('Active mesh unbound');
-   const all=[regularPieces,solarisPieces,busPieces,truckPieces].map(b);if(all.filter(Boolean).length>2)throw Error('Cache exceeds two rigs');peak=Math.max(peak,all.reduce((s,n)=>s+n,0));}
+  const seen=new Set([regularPieces,solarisPieces,busPieces,truckPieces]);let peak=0;for(let m of [22,23,0,2,8,10,18,20,21,23,22,21]){model=m;configure();if(!pieces.every(v=>v.bindWeights?.length===8*v.att.count&&v.rootRest?.length===3*v.att.count))throw Error('Active mesh unbound');
+   seen.add(pieces);for(const list of skinBindingLRU)seen.add(list);if(typeof fleetCache!=='undefined')for(const entry of fleetCache.values())seen.add(entry.pieces);const all=[...seen].filter(Boolean).map(b);if(all.filter(Boolean).length>2||skinBindingLRU.length>2)throw Error('Cache exceeds two rigs');peak=Math.max(peak,all.reduce((s,n)=>s+n,0));}
   return {exact:w.every((v,i)=>v===p.bindWeights[i])&&ids.every((v,i)=>v===p.bindIds[i])&&r.every((v,i)=>v===p.rootRest[i]),maxBytes:peak};})()`);
  assert.ok(data.exact);return {initialBytes:bytes.reduce((s,v)=>s+v,0),...data};
 });
