@@ -80,3 +80,68 @@ function click(id){assert.ok(get(id),'missing '+id);get(id).click();}
 
 const result=read(`(()=>{level=13;urban=race=false;model=21;configure();garage(false);paused=false;reset();const original=driveCommands;let n=0,peakErr=0,maxDamage=0,maxAir=0,firstZ=z,minimum=z,offTicks=0,peakSpeed=0,route=[];driveCommands=function(speed){const look=Math.max(12,Math.abs(speed)*1.05),zt=Math.max(passZ0+16,z-look),xt=passRoadCenter(zt)+2.2,angle=Math.atan2(xt-x,z-zt),err=Math.atan2(Math.sin(angle-a),Math.cos(angle-a)),turn=clamp(err*1.8-yaw*.18,-1,1),tgt=16.5,throttle=v<tgt-.25?1:v>tgt+.9?-1:0;return {throttle,brake:throttle*v<-.1,hand:false,turn};};try{for(n=0;n<220*120&&z>-1760;n++){step(1/120);peakErr=Math.max(peakErr,Math.abs(x-passRoadCenter(z)-2.2));maxDamage=Math.max(maxDamage,damage);maxAir=Math.max(maxAir,air);minimum=Math.min(minimum,z);if(off)offTicks++;peakSpeed=Math.max(peakSpeed,v*3.6);if(n%2400===0)route.push([n/120,Math.round(z),Math.round((x-passRoadCenter(z))*100)/100,Math.round(v*3.6),damage]);if(damage>=100||splitDone)break;}}finally{driveCommands=original;}return {seconds:n/120,firstZ,z,minimum,peakErr,maxDamage,maxAir,offTicks,peakSpeed,route};})()`);
 assert.ok(result.z<=-1760&&result.seconds<220,'full route not completed');assert.equal(result.maxDamage,0);assert.equal(result.offTicks,0);assert.ok(result.maxAir<.001&&result.peakErr<4&&result.peakSpeed>=55&&result.peakSpeed<=75);console.log('PASS full mountain drive',JSON.stringify(result)); 
+
+check('graded rail mesh is real, matching native colliders and leaving lanes open',()=>{
+ const r=read(`(()=>{
+  passRoot.updateMatrixWorld(true);
+  const rails=passWalls.filter(q=>q.kind==='guardrail');
+  const byChunk=new Map(passRoot.children.filter(q=>q.name.startsWith('Pass graded W-beam ')).map(q=>[+q.name.split(' ').at(-1),q]));
+  const ray=new T.Raycaster(),rayX=new V(),rayD=new V();let found=0,blocked=0,wheels=0,faces=0,tooLow=0,maxGap=0;
+  for(const w of rails){
+   const middle=passRoadCenter(w.z),i=(Math.round((w.z-passZ0-4)/8)>>4),lane=passRoadHeight(w.x,w.z),rr=byChunk.get(i),sg=sign(w.x-middle),c=cos(w.rot)*sg,s=-sin(w.rot)*sg;
+   const wanted=(w.h-lane>.75?.65:.57);
+   // Horizontal probe from the driving lane, through the middle of the corrugated steel.
+   ray.set(rayX.set(w.x-c*1.2,lane+wanted,w.z-s*1.2),rayD.set(c,0,s));
+   ray.far=1.6;
+   const hit=ray.intersectObject(rr)[0];
+   if(hit){found++;maxGap=max(maxGap,abs(hit.distance-1.2));}
+   else if(w.h-lane<.94){ // The slope differs at terminal and ordinary central beams.
+    ray.ray.origin.y=lane+.44;
+    const h=ray.intersectObject(rr)[0];if(h){found++;maxGap=max(maxGap,abs(h.distance-1.2));}
+   }
+   // Broadphase and oriented narrowphase see the same centre line as the rails.
+   const sh={x:w.x,z:w.z,w:1.18,l:2.55,rot:w.rot};
+   if(nearbyWalls(w.x,w.z,4).includes(w)&&ukContact(sh,{x:w.x,z:w.z,w:w.ow/2,l:w.od/2,rot:w.rot}))faces++;
+   if(w.h<lane+.56)tooLow++;
+  }
+  for(let z=440;z>=-1848;z-=4)for(const q of [-2.36,0,2.36]){
+   const x=passRoadCenter(z)+q,rotation=-passRoadHeading(z),sh={x,z,w:1.28,l:4.25,rot:rotation};
+   for(const w of nearbyWalls(x,z,9))if(ukContact(sh,{x:w.x,z:w.z,w:w.ow/2,l:w.od/2,rot:w.rot}))blocked++;
+   wheels++;
+  }
+  return {rails:rails.length,found,faces,maxGap,blocked,wheels,tooLow};
+ })()`);
+ assert.ok(r.rails>=390&&r.found===r.rails&&r.faces===r.rails&&r.blocked===0&&r.tooLow===0&&r.maxGap<.18,JSON.stringify(r));return r;
+});
+check('workshop, chalet and lookout preserve all three approach lanes and bay coordinates',()=>{
+ const r=read(`(()=>{
+  let count=0,hits=0,serviceCollisions=0;
+  const markers=serviceSitesForMap(13).map((p,i)=>{
+   const q=passServices[i],local=z=>q.side*mix(2.15,15.5,passSmooth((q.z+45-z)/31)),localX=z=>passRoadCenter(z)+local(z);
+   const coll=(x,z,rot,hw,hl)=>nearbyWalls(x,z,11).filter(w=>ukContact({x,z,w:hw,l:hl,rot},{x:w.x,z:w.z,w:w.ow/2,l:w.od/2,rot:w.rot})).length;
+   for(let z=q.z+50;z>=q.z+4;z-=.5){
+    const x=localX(z),rot=-Math.atan2(localX(z-.5)-localX(z+.5),1);
+    hits+=coll(x,z,rot,1.24,3.38);count++;
+   }
+   serviceCollisions+=coll(p.x,p.z,-passRoadHeading(p.z),1.26,4.35);
+   return {label:p.label,z:p.z,q:p.x-passRoadCenter(p.z),h:p.y,heightDiff:abs(p.y-passRoadHeight(p.x,p.z)),off:passOffRoad(p.x,p.z)};
+  });
+  return {markers,count,hits,serviceCollisions,landmarks:passWalls.filter(w=>['chalet','service workshop','lookout'].includes(w.kind)).map(w=>w.kind)};
+ })()`);
+ assert.equal(r.count,279);assert.equal(r.hits,0);assert.equal(r.serviceCollisions,0);
+ assert.deepEqual(r.landmarks,['service workshop','chalet','lookout']);
+ assert.deepEqual(r.markers.map(p=>p.z),[220,-656,-1500]);assert.ok(r.markers.every(p=>!p.off&&p.heightDiff<1e-6));return r;
+});
+check('pass content remains lazy and cheaper in static geometry/batches',()=>{
+ const r=read(`(()=>{
+  let meshes=0,tris=0,instances=0;passRoot.traverse(m=>{
+   if(!m.isMesh)return;meshes++;const count=m.isInstancedMesh?m.count:1;tris+=(m.geometry.index?.count||m.geometry.attributes.position.count)*count/3;
+   if(m.isInstancedMesh)instances+=count;
+  });
+  const tex=passRoadMaterial.map,d=passRoot.userData.passDetails;
+  return {meshes,tris,instances,route:passRoot.userData.routeLength,terrain:passTerrainMeshes.length,asphalt:[tex.image.width,tex.image.height],details:d};
+ })()`);
+ assert.ok(r.meshes<281&&r.tris<99360&&r.instances<4061,JSON.stringify(r));assert.equal(r.terrain,36);assert.deepEqual(r.asphalt,[256,256]);assert.ok(absClose(r.route,2425.5506667)&&r.details.chevrons>=18&&r.details.reflectors>100&&r.details.railTerminals>18&&r.details.paintedBays>=18);return r;
+});
+function absClose(a,b){return Math.abs(a-b)<.001;}
+if(failed)process.exitCode=1;
