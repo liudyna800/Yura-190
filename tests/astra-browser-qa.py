@@ -95,7 +95,7 @@ def main():
     tap('#garage'); pg.locator('#panel').wait_for();tap('#missionsTab')
     if not a.baseline:
       assert 'Медный карьер' in pg.locator('#panel').inner_text()
-      pg.locator('#missionList button').filter(has_text='Медный карьер').tap();tap('#go');pg.locator('#missionHUD').wait_for()
+      pg.locator('#missionList button').filter(has_text='Грунтовое ралли').tap();tap('#go');pg.locator('#missionHUD').wait_for()
       checks=[]
       for width,height in [(390,844),(320,720),(844,390)]:
         pg.set_viewport_size({'width':width,'height':height});pg.wait_for_function(f'innerWidth==={width} && innerHeight==={height}')

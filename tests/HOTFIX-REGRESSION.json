@@ -1,0 +1,824 @@
+{
+  "html_sha256": "5d70bc03570b07c981f5c077438917c17215c0b1acc17af85836bb8bed7b9195",
+  "processes_ok": 41,
+  "processes": 41,
+  "numbered_passes": 273,
+  "suites": [
+    {
+      "name": "astra-career-nav-qa",
+      "rc": 0,
+      "groups": 5,
+      "seconds": 5.61,
+      "log": "astra-career-nav-qa.log"
+    },
+    {
+      "name": "astra-damage-qa",
+      "rc": 0,
+      "groups": 6,
+      "seconds": 10.44,
+      "log": "astra-damage-qa.log"
+    },
+    {
+      "name": "astra-environment-qa",
+      "rc": 0,
+      "groups": 9,
+      "seconds": 5.27,
+      "log": "astra-environment-qa.log"
+    },
+    {
+      "name": "astra-present-qa",
+      "rc": 0,
+      "groups": 2,
+      "seconds": 4.45,
+      "log": "astra-present-qa.log"
+    },
+    {
+      "name": "astra-replay-qa",
+      "rc": 0,
+      "groups": 8,
+      "seconds": 4.92,
+      "log": "astra-replay-qa.log"
+    },
+    {
+      "name": "astra-service-qa",
+      "rc": 0,
+      "groups": 10,
+      "seconds": 11.57,
+      "log": "astra-service-qa.log"
+    },
+    {
+      "name": "audio-qa",
+      "rc": 0,
+      "groups": 9,
+      "seconds": 5.08,
+      "log": "audio-qa.log"
+    },
+    {
+      "name": "camera-centered-qa",
+      "rc": 0,
+      "groups": 6,
+      "seconds": 5.75,
+      "log": "camera-centered-qa.log"
+    },
+    {
+      "name": "camera-comfort-qa",
+      "rc": 0,
+      "groups": 7,
+      "seconds": 4.82,
+      "log": "camera-comfort-qa.log"
+    },
+    {
+      "name": "career-expansion-qa",
+      "rc": 0,
+      "groups": 11,
+      "seconds": 12.46,
+      "log": "career-expansion-qa.log"
+    },
+    {
+      "name": "controls-qa",
+      "rc": 0,
+      "groups": 19,
+      "seconds": 5.97,
+      "log": "controls-qa.log"
+    },
+    {
+      "name": "dec30-integration-qa",
+      "rc": 0,
+      "groups": 4,
+      "seconds": 239.01,
+      "log": "dec30-integration-qa.log"
+    },
+    {
+      "name": "dec30-perf-qa",
+      "rc": 0,
+      "groups": 5,
+      "seconds": 12.22,
+      "log": "dec30-perf-qa.log"
+    },
+    {
+      "name": "driving-qa",
+      "rc": 0,
+      "groups": 14,
+      "seconds": 18.24,
+      "log": "driving-qa.log"
+    },
+    {
+      "name": "dynamics-qa",
+      "rc": 0,
+      "groups": 0,
+      "seconds": 5.75,
+      "log": "dynamics-qa.log"
+    },
+    {
+      "name": "fleet-city-qa",
+      "rc": 0,
+      "groups": 1,
+      "seconds": 10.17,
+      "log": "fleet-city-qa.log"
+    },
+    {
+      "name": "fleet-heavy-qa",
+      "rc": 0,
+      "groups": 8,
+      "seconds": 7.9,
+      "log": "fleet-heavy-qa.log"
+    },
+    {
+      "name": "fleet-qa",
+      "rc": 0,
+      "groups": 11,
+      "seconds": 55.89,
+      "log": "fleet-qa.log",
+      "retested": true,
+      "initial_result": "single centre ray hit physical windshield wiper; added explicit blade validation and 9-ray sight corridor"
+    },
+    {
+      "name": "fleet-sport-qa",
+      "rc": 0,
+      "groups": 0,
+      "seconds": 44.35,
+      "log": "fleet-sport-qa.log"
+    },
+    {
+      "name": "fleet-utility-qa",
+      "rc": 0,
+      "groups": 1,
+      "seconds": 15.43,
+      "log": "fleet-utility-qa.log"
+    },
+    {
+      "name": "garage-inspect-qa",
+      "rc": 0,
+      "groups": 3,
+      "seconds": 12.64,
+      "log": "garage-inspect-qa.log"
+    },
+    {
+      "name": "geometry-qa",
+      "rc": 0,
+      "groups": 10,
+      "seconds": 14.47,
+      "log": "geometry-qa.log"
+    },
+    {
+      "name": "heavy-seams-qa",
+      "rc": 0,
+      "groups": 4,
+      "seconds": 15.4,
+      "log": "heavy-seams-qa.log"
+    },
+    {
+      "name": "lens-control-qa",
+      "rc": 0,
+      "groups": 7,
+      "seconds": 21.52,
+      "log": "lens-control-qa.log"
+    },
+    {
+      "name": "mega-qa",
+      "rc": 0,
+      "groups": 10,
+      "seconds": 17.3,
+      "log": "mega-qa.log"
+    },
+    {
+      "name": "missions-qa",
+      "rc": 0,
+      "groups": 7,
+      "seconds": 13.12,
+      "log": "missions-qa.log"
+    },
+    {
+      "name": "model-qa",
+      "rc": 0,
+      "groups": 20,
+      "seconds": 37.85,
+      "log": "model-qa.log"
+    },
+    {
+      "name": "navigation-qa",
+      "rc": 0,
+      "groups": 4,
+      "seconds": 11.91,
+      "log": "navigation-qa.log"
+    },
+    {
+      "name": "npc-fleet-qa",
+      "rc": 0,
+      "groups": 5,
+      "seconds": 9.74,
+      "log": "npc-fleet-qa.log"
+    },
+    {
+      "name": "pass-drive-qa",
+      "rc": 0,
+      "groups": 1,
+      "seconds": 17.81,
+      "log": "pass-drive-qa.log"
+    },
+    {
+      "name": "quarry-qa",
+      "rc": 0,
+      "groups": 5,
+      "seconds": 24.69,
+      "log": "quarry-qa.log"
+    },
+    {
+      "name": "regular-geometry-hotfix-qa",
+      "rc": 0,
+      "groups": 5,
+      "seconds": 21.69,
+      "log": "regular-geometry-hotfix-qa.log"
+    },
+    {
+      "name": "road-fix-qa",
+      "rc": 0,
+      "groups": 5,
+      "seconds": 7.7,
+      "log": "road-fix-qa.log"
+    },
+    {
+      "name": "street-geometry-hotfix-qa",
+      "rc": 0,
+      "groups": 5,
+      "seconds": 18.3,
+      "log": "street-geometry-hotfix-qa.log"
+    },
+    {
+      "name": "streets-qa",
+      "rc": 0,
+      "groups": 15,
+      "seconds": 47.21,
+      "log": "streets-qa.log"
+    },
+    {
+      "name": "thermal-driving-qa",
+      "rc": 0,
+      "groups": 6,
+      "seconds": 9.3,
+      "log": "thermal-driving-qa.log"
+    },
+    {
+      "name": "traffic-qa",
+      "rc": 0,
+      "groups": 7,
+      "seconds": 27.6,
+      "log": "traffic-qa.log"
+    },
+    {
+      "name": "traffic-turns-qa",
+      "rc": 0,
+      "groups": 8,
+      "seconds": 10.52,
+      "log": "traffic-turns-qa.log"
+    },
+    {
+      "name": "tuning-qa",
+      "rc": 0,
+      "groups": 10,
+      "seconds": 39.9,
+      "log": "tuning-qa.log"
+    },
+    {
+      "name": "logic-smoke",
+      "rc": 0,
+      "groups": 0,
+      "seconds": 29.2,
+      "log": "logic-smoke.log"
+    },
+    {
+      "name": "webgl-fallback",
+      "rc": 0,
+      "groups": 0,
+      "seconds": 0.44,
+      "log": "webgl-fallback.log"
+    }
+  ],
+  "full_run_wall_seconds": 249.12,
+  "fleet_retest_wall_seconds": 55.9,
+  "browser": {
+    "actual_webgl2": true,
+    "engine": "Chrome for Testing 151 / ANGLE Vulkan SwiftShader",
+    "physical_Android_FPS_measured": false,
+    "native": {
+      "sha256": "5d70bc03570b07c981f5c077438917c17215c0b1acc17af85836bb8bed7b9195",
+      "native_webgl": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "width": 1024,
+        "height": 576,
+        "lost": false
+      },
+      "native_gas_touch_kmh": 12,
+      "native_solaris_camera": "Позади",
+      "image_gameplay-solaris": {
+        "size": [
+          1024,
+          576
+        ],
+        "unique": 1730,
+        "stddev": [
+          34,
+          34,
+          35
+        ]
+      },
+      "image_gameplay-bus": {
+        "size": [
+          1024,
+          576
+        ],
+        "unique": 2302,
+        "stddev": [
+          53,
+          41,
+          19
+        ]
+      },
+      "image_gameplay-truck": {
+        "size": [
+          1024,
+          576
+        ],
+        "unique": 2073,
+        "stddev": [
+          50,
+          43,
+          44
+        ]
+      },
+      "image_gameplay-portrait-390x844": {
+        "size": [
+          390,
+          844
+        ],
+        "unique": 2177,
+        "stddev": [
+          48,
+          46,
+          45
+        ]
+      },
+      "native_portrait_recenter_does_not_overlap": {
+        "button": [
+          8,
+          258,
+          64.125,
+          44
+        ],
+        "controls": [
+          [
+            ".drive-cluster",
+            0
+          ],
+          [
+            "#steerWheel",
+            0
+          ],
+          [
+            "#gasPedal",
+            0
+          ],
+          [
+            ".drive-map",
+            0
+          ]
+        ],
+        "clickable": true
+      },
+      "image_gameplay-truck-cab": {
+        "size": [
+          1024,
+          576
+        ],
+        "unique": 2341,
+        "stddev": [
+          72,
+          68,
+          70
+        ]
+      },
+      "native_zero_js_or_webgl_errors": 0
+    },
+    "inspection": {
+      "sha256": "5d70bc03570b07c981f5c077438917c17215c0b1acc17af85836bb8bed7b9195",
+      "inspection_webgl": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "width": 1024,
+        "height": 576,
+        "lost": false
+      },
+      "image_solaris-rear": {
+        "size": [
+          1024,
+          576
+        ],
+        "unique": 1764,
+        "stddev": [
+          39,
+          39,
+          41
+        ]
+      },
+      "image_solaris-front-plate": {
+        "size": [
+          1024,
+          576
+        ],
+        "unique": 1727,
+        "stddev": [
+          54,
+          53,
+          54
+        ]
+      },
+      "roof_join_rays_22": [
+        {
+          "end": -1,
+          "hits": 21,
+          "total": 21,
+          "lowestHitY": 1.4776382644143684,
+          "misses": []
+        },
+        {
+          "end": 1,
+          "hits": 21,
+          "total": 21,
+          "lowestHitY": 1.5556624473273064,
+          "misses": []
+        }
+      ],
+      "image_bus-rear": {
+        "size": [
+          1024,
+          576
+        ],
+        "unique": 2263,
+        "stddev": [
+          69,
+          54,
+          22
+        ]
+      },
+      "image_bus-front": {
+        "size": [
+          1024,
+          576
+        ],
+        "unique": 2267,
+        "stddev": [
+          75,
+          63,
+          32
+        ]
+      },
+      "roof_join_rays_23": [
+        {
+          "end": -1,
+          "hits": 19,
+          "total": 21,
+          "lowestHitY": 1.5546111928019122,
+          "misses": [
+            [
+              -0.73,
+              -2.277
+            ],
+            [
+              0.73,
+              -2.277
+            ]
+          ]
+        }
+      ],
+      "image_truck-front": {
+        "size": [
+          1024,
+          576
+        ],
+        "unique": 2691,
+        "stddev": [
+          51,
+          42,
+          44
+        ]
+      },
+      "ukrainian_city_four_npc_models": [
+        {
+          "bus": false,
+          "meshes": 10,
+          "tris": 3200,
+          "position": [
+            -3.5,
+            0.025,
+            201.00000000225
+          ],
+          "bounds": [
+            1.8219983577728271,
+            1.5210000197887419,
+            4.410999774932861
+          ]
+        },
+        {
+          "bus": false,
+          "meshes": 10,
+          "tris": 3200,
+          "position": [
+            8.2,
+            0.025,
+            297.99999999775
+          ],
+          "bounds": [
+            1.851405382156372,
+            1.5210000197887419,
+            4.410999774932861
+          ]
+        },
+        {
+          "bus": true,
+          "meshes": 11,
+          "tris": 3700,
+          "position": [
+            -8.2,
+            0.025,
+            395.00000000225
+          ],
+          "bounds": [
+            2.5139999389648446,
+            3.179500102996826,
+            11.994000434875488
+          ]
+        },
+        {
+          "bus": false,
+          "meshes": 10,
+          "tris": 3156,
+          "position": [
+            3.5,
+            0.025,
+            -1038.00000000225
+          ],
+          "bounds": [
+            1.8219990730285645,
+            1.5210000388622282,
+            4.410999774932861
+          ]
+        }
+      ],
+      "image_npc-bus": {
+        "size": [
+          1024,
+          576
+        ],
+        "unique": 2443,
+        "stddev": [
+          66,
+          55,
+          31
+        ]
+      },
+      "image_npc-car": {
+        "size": [
+          1024,
+          576
+        ],
+        "unique": 1715,
+        "stddev": [
+          66,
+          51,
+          16
+        ]
+      },
+      "image_npc-bus-far": {
+        "size": [
+          1024,
+          576
+        ],
+        "unique": 1982,
+        "stddev": [
+          38,
+          38,
+          39
+        ]
+      },
+      "image_npc-bus-route": {
+        "size": [
+          1024,
+          576
+        ],
+        "unique": 2026,
+        "stddev": [
+          42,
+          34,
+          24
+        ]
+      },
+      "cdp_touch_camera_5_modes_20_drags": {
+        "0": {
+          "selected_after_swipe": 0,
+          "x_turn": 1.37,
+          "up": 1.664
+        },
+        "1": {
+          "selected_after_swipe": 1,
+          "x_turn": 2.227,
+          "up": 2.08
+        },
+        "2": {
+          "selected_after_swipe": 2,
+          "x_turn": 0.168,
+          "up": 0.162
+        },
+        "3": {
+          "selected_after_swipe": 3,
+          "x_turn": 1.023,
+          "up": 1.011
+        },
+        "4": {
+          "selected_after_swipe": 4,
+          "x_turn": 0.168,
+          "up": 0.161
+        }
+      },
+      "cdp_touch_pinch_out": {
+        "before": 6.73508921966313,
+        "after": 4.392123956491259
+      },
+      "center_camera_keeps_view_and_car": 3,
+      "cdp_gas_plus_camera": {
+        "speed_mps": 7.724,
+        "rightward_turn": 0.626
+      },
+      "image_portrait-390x844": {
+        "size": [
+          390,
+          844
+        ],
+        "unique": 1915,
+        "stddev": [
+          43,
+          43,
+          45
+        ]
+      },
+      "zero_js_or_webgl_errors": 0
+    },
+    "general": {
+      "load_offline_WebGL": {
+        "browser": "151.0.7922.34",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "canvas": [
+          390,
+          844
+        ],
+        "css": [
+          390,
+          844
+        ]
+      },
+      "optional_service_and_environment_controls": {
+        "service_button": "Расход: вкл.",
+        "sky_status_after_dusk": "Закат · время остановлено"
+      },
+      "map_via_touch": {
+        "count": 15,
+        "name": "Медный карьер"
+      },
+      "service_hud_and_range_protection": {
+        "gauge": "Бак 80%\n~521 км",
+        "site": "Бокс карьера · 18 м"
+      },
+      "actual_touch_acceleration": {
+        "speed_kmh": 19
+      },
+      "portrait_3D_screenshot": {
+        "size": [
+          390,
+          844
+        ],
+        "sample_colors": 2592,
+        "mid_scene_std_rgb": [
+          40.9,
+          38.8,
+          43.0
+        ]
+      },
+      "nearest_service_via_map": "Бокс карьера · Расстояние по дорогам: 0.02 км. Нажмите другую дорогу для смены точки.",
+      "map_overlay_route": "Маршрут · 344 м",
+      "replay_ui": {
+        "duration_seconds": 5.28333333333332,
+        "timeline_in_viewport": {
+          "x": 23,
+          "y": 749,
+          "width": 344,
+          "height": 32
+        }
+      },
+      "landscape_3D_screenshot": {
+        "size": [
+          844,
+          390
+        ],
+        "sample_colors": 1737,
+        "mid_scene_std_rgb": [
+          31.9,
+          26.7,
+          23.2
+        ]
+      },
+      "race_hud_layout": [
+        {
+          "size": [
+            390,
+            844
+          ],
+          "nav": [
+            132,
+            8,
+            382,
+            100
+          ],
+          "cluster": [
+            217,
+            108,
+            382,
+            242
+          ],
+          "mission": [
+            177,
+            263,
+            382,
+            419
+          ],
+          "overlap_nav_cluster": 0,
+          "overlap_mission_cluster": 0,
+          "overlap_mission_pedals": 0
+        },
+        {
+          "size": [
+            320,
+            720
+          ],
+          "nav": [
+            132,
+            8,
+            312,
+            148
+          ],
+          "cluster": [
+            163,
+            156,
+            312,
+            290
+          ],
+          "mission": [
+            130,
+            306,
+            312,
+            476
+          ],
+          "overlap_nav_cluster": 0,
+          "overlap_mission_cluster": 0,
+          "overlap_mission_pedals": 0
+        },
+        {
+          "size": [
+            844,
+            390
+          ],
+          "nav": [
+            431,
+            8,
+            836,
+            52
+          ],
+          "cluster": [
+            345,
+            245,
+            499,
+            375
+          ],
+          "mission": [
+            307,
+            58,
+            537,
+            209
+          ],
+          "overlap_nav_cluster": 0,
+          "overlap_mission_cluster": 0,
+          "overlap_mission_pedals": 0
+        }
+      ],
+      "menu_after_drive": {
+        "width": 844,
+        "mission_tab": true
+      },
+      "zero_errors_and_no_network_use": {
+        "js_errors": 0,
+        "console_errors": 0,
+        "http_requests": 0
+      }
+    }
+  }
+}

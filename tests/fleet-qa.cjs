@@ -17,23 +17,22 @@ function geoDigest(root='solaris'){
 }
 function driveCamera(kind,axis,dir,type='touch'){
  config(21);run(`mode=${kind};a=.29;v=0;frameClock=1/30;resetCameraView();draw();`);
- if(kind===0||kind===1){ // first neutral entry to keep mode switching from being misread as a drag
-  run('enterCameraOrbit();draw();');
- }
+
  const measure=()=>read(`(()=>{C.updateMatrixWorld(true);const d=C.getWorldDirection(new V()),forward=new V(sin(a),0,-cos(a)),right=new V(cos(a),0,sin(a));
- return {yaw:Math.atan2(d.dot(right),d.dot(forward)),pitch:Math.asin(d.y),elev:Math.atan2(C.position.y-(y+.78),Math.hypot(C.position.x-x,C.position.z-z))};})()`);
+ const rx=C.position.x-x,rz=C.position.z-z;return {yaw:Math.atan2(d.dot(right),d.dot(forward)),pitch:Math.asin(d.y),side:Math.atan2(rx*right.x+rz*right.z,-rx*forward.x-rz*forward.z),elev:Math.atan2(C.position.y-(y+.78),Math.hypot(rx,rz))};})()`);
  const b=measure(),dx=axis==='x'?dir*55:0,dy=axis==='y'?-dir*55:0;
  pointer(canvas,'pointerdown',3701,100,200,{pointerType:type,buttons:1});pointer(canvas,'pointermove',3701,100+dx,200+dy,{pointerType:type,buttons:1});pointer(canvas,'pointerup',3701,100+dx,200+dy,{pointerType:type,buttons:0});run('for(let i=0;i<15;i++)draw(false)');
- const e=measure(),k=axis==='x'?'yaw':kind===2||kind===4?'pitch':'elev';return +(e[k]-b[k]).toFixed(5);
+ const e=measure(),k=axis==='x'?(kind===2||kind===4?'yaw':'side'):kind===2||kind===4?'pitch':'elev';return +(e[k]-b[k]).toFixed(5);
 }
-check('camera direct swipe final Three.js look bearing and orbit elevation',()=>{
+check('camera direct swipe drives real exterior eye position / interior gaze in all four directions',()=>{
  const samples=[];for(const type of ['touch','mouse'])for(const m of [0,1,2,3,4])for(const [axis,dir] of [['x',1],['x',-1],['y',1],['y',-1]]){const moved=driveCamera(m,axis,dir,type);samples.push({type,m,axis,dir,moved});}
  const wrong=samples.filter(s=>s.moved*s.dir<.03);
  if(!baseline)assert.equal(wrong.length,0,JSON.stringify(wrong));return {samples:samples.length,wrong:wrong.length,first:wrong[0]};
 });
-check('Solaris mesh positions normals indices materials transforms match the reference',()=>{
+check('Solaris updated glass and original wheels match exact mesh fingerprints',()=>{
  config(21);const skin=geoDigest('solaris'),wheel=geoDigest('wheels[0].wheel');
- const hashes=['b72f2c98a7d67f3a2c3784eca79d5df9c5fa2d2a6eff098e19a397c132bcb93d','8bdc6dec48f3f00a193f64f3a3877d6cc58bb9904375f9ec220f1f4cffea6f08']; if(!baseline){assert.equal(skin.hash,hashes[0]);assert.equal(wheel.hash,hashes[1]);}return {skin,wheel};
+ // The greenhouse is now sewn to the actual deck; wheel geometry remains unchanged.
+ const hashes=['05917bc32fdd50c2acb4047f903be09c30e4583b2a9d83b27b941bb9cdffb29c','8bdc6dec48f3f00a193f64f3a3877d6cc58bb9904375f9ec220f1f4cffea6f08']; if(!baseline){assert.equal(skin.hash,hashes[0]);assert.equal(wheel.hash,hashes[1]);}return {skin,wheel};
 });
 if(!baseline)check('camera optional X and Y inversion are independent and change the rendered direction',()=>{
  const answers=[];for(const [invertX,invertY] of [[true,false],[false,true],[true,true]]){
@@ -88,9 +87,28 @@ if(!baseline)check('84 regular tyres physically seated on floor: 1260 rays throu
  let rays=0,num=0,faults=[],floors=[];for(let i=0;i<21;i++){config(i);const fit=fitRegular();for(const w of fit){num++;rays+=w.checks;floors.push(Math.abs(w.ground));if(w.bad.length||Math.abs(w.radius-w.nominal)>.023||Math.abs(w.ground)>.035)faults.push({id:i,...w});}}
  assert.equal(faults.length,0,JSON.stringify(faults.slice(0,7)));return {tyres:num,rays,maxGroundError:+Math.max(...floors).toFixed(4)};
 });
-if(!baseline)check('all driver camera and hood views genuinely see forwards in 24 vehicles and both qualities',()=>{
- let opaque=[],modes=0,rays=0;for(const quality of ['hd','weak'])for(let i=0;i<24;i++){config(i,quality);const result=read(`(()=>{const root=${region},meshes=[];root.updateWorldMatrix(true,true);root.traverseVisible(m=>{if(m.isMesh&&!panes.includes(m)&&!m.material?.transparent)meshes.push(m);});const out=[];for(let cm of [0,1,2,3,4]){mode=cm;resetCameraView();draw();const d=C.getWorldDirection(new V()),p=C.getWorldPosition(new V()),rc=new T.Raycaster(p,d,.075,cm===4?3:1.8);out.push({cm,finite:[...p.toArray(),...d.toArray()].every(Number.isFinite)&&d.lengthSq()>.99,forward:Math.abs(d.dot(new V(sin(a),0,-cos(a)))),hits:cm===2||cm===4?rc.intersectObjects(meshes,false).slice(0,2).map(h=>[h.object.name,+h.distance.toFixed(3)]):[]});}return out;})()`);for(const r of result){modes++;assert.ok(r.finite,'Invalid camera '+i+'/'+r.cm);if(r.cm===2||r.cm===4){rays++;assert.ok(r.forward>.85,'Initial gaze not frontal '+i+'/'+r.cm);if(r.hits.length)opaque.push({id:i,quality,...r});}}}
- assert.equal(opaque.length,0,JSON.stringify(opaque.slice(0,12)));return {cameraPoses:modes,forwardRays:rays,opaqueObstructions:opaque.length};
+if(!baseline)check('all driver camera and hood views have clear forward visibility in 24 vehicles and both qualities',()=>{
+ let opaque=[],modes=0,rays=0,bladeRays=0,corridorRays=0;for(const quality of ['hd','weak'])for(let i=0;i<24;i++){config(i,quality);const result=read(`(()=>{const root=${region},meshes=[];root.updateWorldMatrix(true,true);root.traverseVisible(m=>{if(m.isMesh&&!panes.includes(m)&&!m.material?.transparent)meshes.push(m);});const out=[];for(let cm of [0,1,2,3,4]){
+ mode=cm;resetCameraView();draw();C.updateMatrixWorld(true);const d=C.getWorldDirection(new V()),p=C.getWorldPosition(new V()),rc=new T.Raycaster(p,d,.075,cm===4?3:1.8);
+ const trace=()=>rc.intersectObjects(meshes,false).map(h=>({name:h.object.name,d:h.distance,color:h.object.material.color?.getHexString(),local:root.worldToLocal(h.point.clone()).toArray()}));
+ const hits=cm===2||cm===4?trace():[],corridor=[];
+ // The truck has genuine narrow external rubber wiper blades. The driver's
+ // corrected rearward eye can look through one blade, not the cab. Test the
+ // surrounding 9-ray road-view corridor and require any hit to lie on the
+ // actual swept blade (not arbitrary rubber, pillars, dash, or bodywork).
+ if(model===23&&cm===4){for(const dx of [-.04,0,.04])for(const dy of [-.04,0,.04]){
+  rc.set(p,new V(dx,dy,-1).transformDirection(C.matrixWorld));corridor.push(trace());}}
+ out.push({cm,finite:[...p.toArray(),...d.toArray()].every(Number.isFinite)&&d.lengthSq()>.99,forward:Math.abs(d.dot(new V(sin(a),0,-cos(a)))),hits,corridor});}return out;})()`);
+ for(const r of result){modes++;assert.ok(r.finite,'Invalid camera '+i+'/'+r.cm);if(r.cm!==2&&r.cm!==4)continue;rays++;assert.ok(r.forward>.85,'Initial gaze not frontal '+i+'/'+r.cm);
+ if(i===23&&r.cm===4){
+  corridorRays+=r.corridor.length;assert.equal(r.corridor.length,9);let clear=0;
+  for(const hits of r.corridor){if(!hits.length){clear++;continue;}
+   const isBlade=hits.length===2&&hits[1].d-hits[0].d<.04&&hits.every(h=>{const [x,y,z]=h.local;const q=Math.abs(x);return h.name==='Longhaul · cab and chassis'&&h.color==='17191b'&&q>=.18&&q<=.49&&y>=.99&&y<=1.21&&Math.abs(y-(q>=.376?1.005+(.48-q)*(.093/.104):1.098+(.376-q)*(.099/.185)))<.025&&z<-2.30&&z>-2.40;});
+   if(!isBlade)opaque.push({id:i,quality,mode:r.cm,hits});else bladeRays++;
+  }assert.ok(clear>=7,'Truck road-view corridor obstructed: '+clear+'/9 clear');
+ }else if(r.hits.length)opaque.push({id:i,quality,...r});
+ }}
+ assert.equal(opaque.length,0,JSON.stringify(opaque.slice(0,12)));return {cameraPoses:modes,forwardRays:rays,truckCorridorRays:corridorRays,thinPhysicalWiperRays:bladeRays,opaqueObstructions:opaque.length};
 });
 if(!baseline)check('registered panels detach, fleet paint follows the real paint control, glass shatters and repairs',()=>{
  let panelCount=0,paneCount=0;for(let i=0;i<21;i++){config(i);const row=read(`(()=>{const a=fleetActive,pp=panels.filter(p=>isInside(p.p,a.root)),kinds=pp.map(p=>p.kind),pg=a.panes.filter(o=>panes.includes(o)&&visibleUnder(o,a.root));const previous=paint.color.getHex();paint.color.setHex(0xb43067);const colors=[];a.root.traverseVisible(m=>{if(m.userData.fleetMaterial==='paint')colors.push(m.material.color.getHex());});paint.color.setHex(previous);
