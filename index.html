@@ -463,7 +463,7 @@ body.replaying .drive-pad,body.replaying .drive-cluster,body.replaying .drive-ac
     <button id="tuneReset" type="button">Восстановить заводскую настройку</button>
    </div>
    <div class="settingsGroup"><h3>Камера</h3>
-    <p class="tune-hint">Внешний вид: ведите пальцем вправо или вверх, чтобы переместить камеру вправо или выше вокруг машины. В салоне свайп поворачивает взгляд. Щипок или колесо меняют приближение. «По курсу» или Home возвращает камеру, не сбрасывая машину.</p>
+    <p class="tune-hint">Внешний вид: ведите пальцем вправо или вверх, чтобы переместить камеру вправо или выше вокруг машины. В салоне свайп без задержки поворачивает взгляд, можно оглянуться назад. Щипок или колесо меняют приближение. «По курсу» или Home возвращает камеру, не сбрасывая машину.</p>
     <label class="selectRow" for="cameraSensitivity">Чувствительность<select id="cameraSensitivity"><option value="gentle">Низкая</option><option value="normal">Стандартная</option><option value="fast">Высокая</option></select></label>
     <label class="selectRow" for="cameraFovPref">Угол обзора<select id="cameraFovPref"><option value="normal">Стандартный</option><option value="wide">Широкий</option><option value="narrow">Узкий</option></select></label>
     <label class="selectRow" for="cameraShakePref">Тряска камеры<select id="cameraShakePref"><option value="normal">Обычная</option><option value="soft">Мягкая</option><option value="off">Отключена</option></select></label>
@@ -1145,6 +1145,67 @@ function npcPack(id,col,far=false){
   return [...new Set(zs.filter(z=>z>=start&&z<=end).map(z=>+z.toFixed(5)))].sort((a,b)=>a-b);}
  function sideSheet(s,zs,fn,colors){for(let i=1;i<zs.length;i++){const a=fn(s,zs[i-1]),b=fn(s,zs[i]);for(let j=1;j<a.length;j++)npcFace(shell,[a[j-1],b[j-1],b[j],a[j]],colors[j-1],[s,0,0]);}}
  function plate(box,x,y,z,w,h,e){npcBox(box,x,y,z,w,h,.014,white);if(!far)npcBox(box,x-w*.41,y,z+e*.009,w*.11,h*.90,.009,0x3c6786);}
+ // Close interiors share the cabin's existing vertex-colour draw packet.
+ // Local -Z is forward, +X is the kerb/door side on a left-hand-drive bus.
+ const interior=far?null:{parts:[],doors:[],seats:[],axleCover:[],drive:null};
+ function cabinPart(role,fn,data={}){
+  const first=cab.idx.length;fn();
+  if(cab.idx.length>first)interior.parts.push({role,first,count:cab.idx.length-first,...data});
+ }
+ function soft(x,z,w,l,levels,color){
+  // Closed octagonal upholstery moulding. Adjacent face colours pick out the
+  // bevel at a distance without another material or a fabric texture.
+  const ring=(y,dz,f)=>{const a=w*f/2,b=l*f/2,k=Math.min(a,b)*.33;
+   return [[-a+k,-b],[a-k,-b],[a,-b+k],[a,b-k],[a-k,b],[-a+k,b],[-a,b-k],[-a,-b+k]].map(([i,j])=>[x+i,y,z+j+dz]);};
+  const rings=levels.map(v=>ring(...v));
+  npcFace(cab,rings[0],color,[0,-1,0]);
+  for(let j=1;j<rings.length;j++)for(let i=0;i<8;i++){
+   const k=(i+1)%8,a=rings[j-1],b=rings[j];npcFace(cab,[a[i],a[k],b[k],b[i]],color,[(a[i][0]+a[k][0])*0.5-x,0,(a[i][2]+a[k][2])*0.5-z-levels[j-1][1]]);
+  }
+  npcFace(cab,rings.at(-1),color,[0,1,0]);
+ }
+ function rod(a,b,r,color,sides=6){
+  const axis=b.map((v,i)=>v-a[i]),len=Math.hypot(...axis),[x,y,z]=axis.map(v=>v/len);
+  const n=Math.hypot(x,z),u=n>.005?[-z/n,0,x/n]:[1,0,0],v=[y*u[2]-z*u[1],z*u[0]-x*u[2],x*u[1]-y*u[0]];
+  const off=i=>{let c=Math.cos(i*Math.PI*2/sides),s=Math.sin(i*Math.PI*2/sides);return u.map((a,j)=>r*(a*c+v[j]*s));};
+  for(let i=0;i<sides;i++){const d=off(i),e=off(i+1);npcFace(cab,[a.map((x,j)=>x+d[j]),a.map((x,j)=>x+e[j]),b.map((x,j)=>x+e[j]),b.map((x,j)=>x+d[j])],color,d.map((x,j)=>x+e[j]));}
+ }
+ function npcSeat(x,z,w,ground,padHeight,backHeight,cloth,edge,head=false,layout='passenger'){
+  const pad=ground+padHeight,simple=layout==='passenger'&&bus,depth=simple?.445:.46;
+  const partStart=interior.parts.length;
+  cabinPart('mount',()=>{
+   const neck=layout==='passenger'&&bus?.112:w*.47;
+   npcBox(cab,x,ground+.021,z-.008,w*.63,.044,.32,0x343e44);
+   if(simple)npcBox(cab,x,(ground+.033+pad)*.5,z+.023,neck,pad-ground-.029,.246,0x3d454a);
+   else soft(x,z+.023,neck,.27,[[ground+.036,0,.98],[pad+.002,0,.79]],0x3d454a);
+  },{x,z});
+  cabinPart('cushion',()=>soft(x,z,w,depth,simple?[[pad-.006,0,1],[pad+.102,-.025,.88]]:[[pad-.006,0,.83],[pad+.085,-.021,1],[pad+.114,-.021,.89]],cloth),{x,z});
+  const lean=bus&&layout==='passenger'?.08:.105,top=pad+backHeight;
+  cabinPart('backrest',()=>{
+   if(simple)soft(x,z+.096,w*.96,.138,[[pad+.063,0,.95],[top,lean,.83]],cloth);
+   else{
+    soft(x,z+.108,w*.96,.13,[[pad+.064,0,.93],[top-.045,lean,1],[top,lean,.82]],edge);
+    soft(x,z+.063,w*.76,.059,[[pad+.140,0,.83],[top-.066,lean,.95]],cloth);
+   }
+  },{x,z});
+  if(head)cabinPart('headrest',()=>{
+   for(let t of [-1,1])rod([x+t*w*.16,top-.015,z+.108+lean],[x+t*w*.16,top+.078,z+.108+lean],.007,0x929995,4);
+   soft(x,z+.101+lean,w*.57,.11,[[top+.051,0,.89],[top+.149,.018,1],[top+.171,.016,.74]],edge);
+  },{x,z});
+  interior.seats.push({x,z,ground,layout,facing:[0,0,-1],partStart,count:interior.parts.length-partStart});
+ }
+ function npcDrive(x,y,z,r,anchor){
+  // Real tilted, closed rim; the hub and the spokes meet the column. This is
+  // not a pair of light shards visible through the glazing.
+  cabinPart('steering column',()=>rod(anchor,[x,y,z],r*.117,0x333d43,8));
+  const ay=.74,az=-.6726,n=[0,-az,ay],rim=.012+r*.046;
+  const ring=(a,t)=>{let c=Math.cos(a),s=Math.sin(a),k=r+rim*Math.cos(t);return [x+k*c,y+k*s*ay+rim*Math.sin(t)*n[1],z+k*s*az+rim*Math.sin(t)*n[2]];};
+  cabinPart('steering wheel',()=>{for(let i=0;i<14;i++)for(let j=0;j<4;j++){const a=Math.PI*2*i/14,b=Math.PI*2*(i+1)/14,l=Math.PI*j/2,u=Math.PI*(j+1)/2;npcFace(cab,[ring(a,l),ring(b,l),ring(b,u),ring(a,u)],0x262e32);}
+   for(let a of [.08,Math.PI-.08,Math.PI*1.54])rod([x,y,z],[x+Math.cos(a)*r,y+Math.sin(a)*r*ay,z+Math.sin(a)*r*az],r*.068,0x38454d,4);
+   rod([x,y-.014*n[1],z-.014*n[2]],[x,y+.019*n[1],z+.019*n[2]],r*.33,0x36434a,8);
+  });
+  interior.drive={x,y,z,r,anchor};
+ }
  function tyre(){
   const seg=far?12:20,ring=(s,t,b,a)=>[s*t*tw,Math.sin(a)*r*b,Math.cos(a)*r*b],tau=2*Math.PI;
   if(far){ // 10-segment solid tires with an actual rim/sidewall at either end: ~80 triangles, not rectangular dashes.
@@ -1199,7 +1260,23 @@ function npcPack(id,col,far=false){
     for(let s of [-1,1]){const y=hi-.13;let pts=[[s*w*.48,y-.018,faceZ],[s*w*.90,y+.017,faceZ],[s*w*.91,y+.105,faceZ],[s*w*.52,y+.073,faceZ]];npcFace(bm,pts,e<0?lamp:red,[0,0,e]);if(!far)npcBox(bm,s*w*.78,y+.055,faceZ+e*.007,.080,.018,.009,e<0?white:0xff5b3a);}
   }
   let zmid=(b+c)/2;for(let [z0,z1] of [[b,zmid],[zmid,c]])for(let s of [-1,1])npcFace(roof,[[s*wr,roofLine(z0),z0],[s*wr,roofLine(z1),z1],[0,roofLine(z1)+.035,z1],[0,roofLine(z0)+.035,z0]],col,[0,1,0]);
-  if(!far){npcBox(cab,0,.68,(a+d)/2,1.30,.10,d-a-.22,dark);npcBox(cab,0,deck(a)+.045,a+.20,foot(a)*1.74,.066,.31,dark);for(let s of [-1,1])for(let z of [a+.69,c-.10]){let y=deck(z)+.075;npcBox(cab,s*.39,y,z,.34,.27,.16,dark);npcBox(cab,s*.39,y+.166,z,.20,.115,.115,0x45525b);}}
+  if(!far){
+   const ground=Math.max(.48,Math.min(.574,deck(a)-.25)),fZ=a+.073,rZ=d-.09;
+   cabinPart('floor',()=>npcBox(cab,0,ground-.038,(fZ+rZ)*.5,1.28,.076,rZ-fZ,0x354148),{y:ground});
+   const cloth=id===20?0x796655:id===8||id===2?0x52635c:0x526879,edge=id===20?0x4f4237:0x36434c;
+   const zs=Math.max(a+.55,Math.min(b+.53,d-.65)),dashZ=a+.224,dashTop=deck(a)+.087,dashW=Math.min(.682,foot(a)*.87);
+   cabinPart('dashboard',()=>{soft(0,dashZ,dashW*2,.36,[[dashTop-.16,0,.76],[dashTop-.035,0,1],[dashTop,.019,.89]],0x414d54);
+    soft(-.365,dashZ+.085,.278,.16,[[dashTop-.07,0,.87],[dashTop+.065,0,1],[dashTop+.084,.014,.84]],0x263239);
+    npcBox(cab,0,ground+.109,(dashZ+zs)*.5,.16,.219,zs-dashZ+.078,0x354149);
+   });
+   npcDrive(-.365,dashTop+.016,dashZ+.214,.119,[-.365,dashTop-.089,dashZ+.085]);
+   for(const unit of [-1,1])npcSeat(unit*.365,zs,.405,ground,.208,.390,cloth,edge,true,unit<0?'driver':'front');
+   const rearZ=Math.min(c+.105,d-.41);
+   if(rearZ-zs>.65){
+    cabinPart('rear bench base',()=>npcBox(cab,0,ground+.095,rearZ,1.19,.19,.38,edge));
+    for(const unit of [-1,0,1])npcSeat(unit*.365,rearZ,.352,ground,.186,.290,cloth,edge,false,'rear');
+   }
+  }
  }else{
   const start= -hl,end=bus?hl:-5.02,w=bus?1.238:1.212,be=bus?1.33:2.09,roofY=bus?3.01:3.41,bot=bus?.34:.51,R=bus?.234:.235;
   const wd=z=>w-(Math.max(0,R-(z-start))**2+Math.max(0,R-(end-z))**2)*2.37;
@@ -1250,23 +1327,95 @@ function npcPack(id,col,far=false){
     npcFace(cab,[side,[s*(wd(z)-.013),be,z],[s*wd(z),be,z-e*.08],head],col,[s,0,e*.15]);}
   }
   const roofEnds=[start+.165,...zs.filter(z=>z>start+.166&&z<end-.166),end-.165];for(let j=1;j<roofEnds.length;j++){let z=roofEnds[j-1],k=roofEnds[j];for(let s of [-1,1])npcFace(roof,[[s*roofW(z),roofY-.045,z],[s*roofW(k),roofY-.045,k],[0,roofY+.034,k],[0,roofY+.034,z]],col,[0,1,0]);}
-  if(bus){npcBox(shell,0,.56,0,1.72,.25,11.5,black);npcBox(roof,0,roofY+.087,-.34,1.19,.147,2.72,0x424b50);if(!far){for(let k=0;k<6;k++)npcBox(roof,0,roofY+.163,-1.27+k*.30,.84,.013,.084,black);
-   for(let s of [-1,1]){for(let i=0;i<9;i++){let zz=-4.36+i*1.10;
-    if(s>0&&(zz< -4.5||zz>-.2&&zz<1.24||zz>4.22))continue;
-    npcBox(cab,s*.72,1.09,zz,.55,.13,.45,0x516978);npcBox(cab,s*.72,1.35,zz+.19,.55,.44,.083,0x597685);}
-    npcBox(cab,s*.47,2.36,.08,.033,.035,9.70,0xbc9b61);for(let zz of [-3.27,-1.11,1.69,3.34])npcBox(cab,s*.47,1.67,zz,.032,1.39,.031,0xbc9b61);
-    if(s<0)for(let j=0;j<8;j++)npcBox(cab,s*w,1.08,4.38+j*.125,.009,.18,.039,dark); }}}
+  if(bus){
+   npcBox(shell,0,.56,0,1.72,.25,11.5,black);
+   npcBox(roof,0,roofY+.087,-.34,1.19,.147,2.72,0x424b50);
+   if(!far){
+    for(let k=0;k<6;k++)npcBox(roof,0,roofY+.163,-1.27+k*.30,.84,.013,.084,black);
+    const yFloor=.685,lo=-5.76,hi=5.73,floorEdge=.88,lip=1.133;
+    const doorWays=[[bays[0],bays[1]],[bays[4],bays[5]],[bays[7],bays[8]]];interior.doors=doorWays;
+    cabinPart('floor',()=>{
+     npcBox(cab,0,yFloor-.035,(lo+hi)/2,floorEdge*2,.070,hi-lo,0x444e53);
+     for(let k=0;k<2;k++){
+      const spans=k===0?[[lo,hi]]:[[lo,doorWays[0][0]],[doorWays[0][1],doorWays[1][0]],[doorWays[1][1],doorWays[2][0]]];
+      for(const [a,b] of spans)if(b-a>.012)npcBox(cab,(k?1:-1)*(floorEdge+lip)/2,yFloor-.035,(a+b)*.5,lip-floorEdge,.070,b-a,0x444e53);
+     }
+    },{y:yFloor});
+    for(const [a,b] of doorWays)cabinPart('door step',()=>{
+     for(const [l,h,y] of [[floorEdge,1.019,.559],[1.019,1.182,.436]]){
+      npcBox(cab,(l+h)*.5,(y+.322)*.5,(a+b)*.5,h-l,y-.322,b-a-.096,0x424c51);
+      npcBox(cab,h-.013,y+.005,(a+b)*.5,.024,.010,b-a-.103,0xc49f4d);
+     }
+    },{a,b});
+    // Cover the wheel tops and inboard faces. The previous narrow floor left
+    // a clear sightline to the silver rims through the passenger windows.
+    for(const axle of arches)for(const side of [-1,1]){
+     const m=axle-.562,n=axle+.562,top=1.062,left=side*.846,right=side*1.207;
+     cabinPart('wheel cover',()=>{
+      npcFace(cab,[[left,top,m],[right,top,m],[right,top,n],[left,top,n]],0x4c575c,[0,1,0]);
+      npcFace(cab,[[left,yFloor,m],[left,top,m],[left,top,n],[left,yFloor,n]],0x485257,[-side,0,0]);
+      for(const [z,e] of [[m,-1],[n,1]])npcFace(cab,[[left,yFloor,z],[right,yFloor,z],[right,top,z],[left,top,z]],0x4c575c,[0,0,e]);
+     },{axle,side,top,left,right});
+     interior.axleCover.push({axle,side,top,left,right});
+    }
+    const cloth=col===0x397baf?0x587261:0x4b728a,edge=col===0x397baf?0x41594d:0x375161;
+    const driverFloor=.785,driverX=-.581,driverZ=-4.901;
+    cabinPart('driver dais',()=>npcBox(cab,-.53,(yFloor+driverFloor)*.5,-5.124,1.10,driverFloor-yFloor,1.252,0x414b54),{y:driverFloor});
+    cabinPart('dashboard',()=>{
+     npcBox(cab,-.521,1.001,-5.596,1.062,.432,.264,0x3b484d);
+     soft(-.50,-5.586,1.16,.47,[[1.07,.012,.77],[1.405,.003,1],[1.481,.019,.83]],0x333e44);
+     soft(-.565,-5.426,.444,.185,[[1.433,0,.83],[1.575,0,1],[1.618,-.019,.80]],0x374b53);
+     for(let j=0;j<3;j++)npcBox(cab,-.705+j*.133,1.557,-5.327,.083,.042,.012,j===1?0x7bad88:0x263439);
+     npcBox(cab,-.242,1.284,-5.411,.108,.19,.185,0x53616a);
+    });
+    npcDrive(driverX,1.652,-5.275,.186,[-.565,1.430,-5.473]);
+    npcSeat(driverX,driverZ,.491,driverFloor,.320,.799,0x526879,0x3c505b,true,'driver');
+    cabinPart('driver partition',()=>{
+     npcBox(cab,-.625,1.006,-4.361,.94,.643,.056,0x495d67);
+     for(let t of [-1.041,-.210])rod([t,yFloor,-4.361],[t,2.424,-4.361],.016,0xc39d5d);
+    });
+    const placement=[[-1,[-2.89,-1.94,-.99,-.04,.91,1.86,2.74,4.58,5.34]],[1,[-2.89,-1.94,-.99,1.78,2.72]]];
+    for(const [s,rows] of placement)for(const z of rows)for(const x of [.381,.795])npcSeat(s*x,z,.395,yFloor,.342,.702,cloth,edge,false,'passenger');
+    cabinPart('handrails',()=>{
+     for(let s of [-1,1]){
+      rod([s*.498,2.390,-4.372],[s*.498,2.390,5.405],.017,0xc1a065);
+      for(const z of [-3.311,-1.463,1.518,3.342,4.472]){
+       rod([s*.498,yFloor,z],[s*.498,2.389,z],.016,0xc1a065);
+       rod([s*.498,2.389,z],[s*.605,2.962,z],.014,0xb39d79);
+      }
+      npcBox(cab,s*1.098,1.167,.032,.053,.246,11.246,0x6a7776);
+     }
+     for(const [a,b] of doorWays)for(let z of [a+.13,b-.13])rod([.966,.559,z],[.965,2.756,z],.017,0xc0a064);
+    });
+    for(let j=0;j<8;j++)npcBox(cab,-w,1.08,4.38+j*.125,.009,.18,.039,dark);
+   }
+  }
   else{npcBox(cargo,0,.80,.10,1.22,.36,15.10,black);npcBox(cargo,0,2.65,1.88,2.48,2.66,11.96,0xc2cbd0);
    for(let s of [-1,1]){npcBox(cargo,s*1.236,3.965,1.88,.032,.065,11.96,alloy);npcBox(cargo,s*1.21,1.29,1.88,.073,.12,11.96,dark);npcBox(cargo,s*1.04,.815,1.38,.10,.13,5.36,alloy);npcBox(cargo,s*.85,.93,hl-.045,.23,.116,.082,red);if(!far)for(let k=0;k<4;k++)npcBox(cargo,s*1.243,1.37,-2.92+k*3,.018,.055,.09,0xe4ab54);}
    // Rear double doors, lock bars and underrun beam.
-   npcBox(rear,0,.65,7.82,2.34,.18,.12,black);for(let s of [-1,1]){npcBox(rear,s*.55,2.62,7.892,.047,2.43,.033,alloy);npcBox(rear,s*.67,1.51,7.916,.205,.039,.021,dark);}npcBox(rear,0,2.63,7.872,.024,2.55,.019,black);}
+   npcBox(rear,0,.65,7.82,2.34,.18,.12,black);for(let s of [-1,1]){npcBox(rear,s*.55,2.62,7.892,.047,2.43,.033,alloy);npcBox(rear,s*.67,1.51,7.916,.205,.039,.021,dark);}npcBox(rear,0,2.63,7.872,.024,2.55,.019,black);
+   if(!far){
+    const ground=1.242,driverX=-.565,driverZ=-6.434;
+    cabinPart('floor',()=>npcBox(cab,0,ground-.069,-6.534,2.12,.138,2.65,0x41494c),{y:ground});
+    cabinPart('dashboard',()=>{
+     npcBox(cab,0,1.491,-7.380,2.013,.501,.326,0x3b484d);
+     soft(0,-7.399,2.119,.562,[[1.707,0,.81],[2.051,0,1],[2.151,-.027,.85]],0x414c54);
+     soft(-.537,-7.268,.624,.294,[[2.061,0,.81],[2.217,-.028,1],[2.276,-.027,.84]],0x303c46);
+     for(const x of [-.718,-.545,-.366])npcBox(cab,x,2.176,-7.119,.114,.057,.013,0x5c8898);
+     npcBox(cab,0,ground+.260,-6.754,.273,.520,.81,0x343f46);
+    });
+    npcDrive(driverX,2.211,-6.972,.166,[-.553,1.942,-7.232]);
+    for(const x of [-.565,.548])npcSeat(x,driverZ,.548,ground,.340,.750,0x5e6d74,0x3d4c55,true,x<0?'driver':'front');
+    cabinPart('cab rear bulkhead',()=>npcBox(cab,0,ground+.346,-5.324,2.084,.692,.125,0x56646d));
+   }
+}
  }
  tyre();
  const components={cargo,shell,cab,glass,roof,front,rear,wheel},geos={};
  if(far){let all=npcBag();const add=(b,x=0,y=0,z=0)=>{let k=all.pos.length/3;for(let i=0;i<b.pos.length;i+=3){all.pos.push(b.pos[i]+x,b.pos[i+1]+y,b.pos[i+2]+z);all.rgb.push(b.rgb[i],b.rgb[i+1],b.rgb[i+2]);}for(let j of b.idx)all.idx.push(k+j);};
   for(const b of [cargo,shell,cab,glass,roof,front,rear])add(b);for(let w of wheels)add(wheel,...w.slice(0,3));geos.single=npcGeometry(all);
  }else for(let [key,b] of Object.entries(components))if(b.idx.length)geos[key]=npcGeometry(b);
- const out={key,id,col,r,wheels,geos};npcCache.set(key,out);return out;
+ const out={key,id,col,r,wheels,geos,interior};npcCache.set(key,out);return out;
 }
 function npcModel(o,i){return o.bus?22:o.truck?23:npcModels[i%npcModels.length];}
 function npcColor(o,i,map){return o.bus?(i%2?0xf4cb31:0x397baf):aiPaint[(i+(map===12?2:0))%7];}
@@ -3463,7 +3612,7 @@ function chassisSteeringAngle(s,speed,grip,command){
  // Match accessible keyboard/wheel range to a nearly constant lateral acceleration at speed.
  // Full lock remains available during parking, high speed full input is deliberately limited.
  const ay=(s.heavy?4.15:7.10)*clamp(Math.sqrt(grip),.56,1.12);
- const limit=Math.atan(wheelbase*ay/(speed*speed+wheelbase*ay/Math.tan(lock)));
+ const limit=min(lock,Math.atan(wheelbase*ay/max(.01,speed*speed)));
  return clamp(command,-1,1)*limit;
 }
 function patchSlipAngle(lateral,rolling){return Math.atan2(-lateral,Math.sqrt(rolling*rolling+7.29));}
@@ -3544,8 +3693,8 @@ function step(t){
  let {turn,brake,hand}=command,vel=abs(v)
  const targetSteer=chassisSteeringAngle(spec,hypot(v,u),roadGrip()*tuneTyreFactor(),tuneSteerInput(turn));
  // Steering rack has finite angular velocity and self-centering, not an instant rotation.
- const steerRate=(abs(targetSteer)>abs(steer)?(spec.heavy?1.32:2.1):(spec.heavy?1.85:2.65))*tuneRack();
- steer+=clamp((targetSteer-steer)*(1-Math.exp(-t*13)),-steerRate*t,steerRate*t);
+ const steerRate=(abs(targetSteer)>abs(steer)?(spec.heavy?1.9:3.0):(spec.heavy?2.5:3.5))*tuneRack();
+ steer+=clamp((targetSteer-steer)*(1-Math.exp(-t*19)),-steerRate*t,steerRate*t);
  updatePowertrain(t,v,gas,brake,hand)
  let accel=0
  if(!air){
@@ -3944,6 +4093,7 @@ function garageCamera(){
  C.lookAt(cameraAim);C.setViewOffset(innerWidth,innerHeight,portrait?0:-innerWidth*.215,portrait?innerHeight*.262:0,innerWidth,innerHeight);
 }
 function draw(forceHud=true){
+ const gestureFrame=cameraInputDirty;cameraInputDirty=false;
  if(weakResizePending)resize();
  if(!replayDrawWithLiveLens){updateCameraMotion();
  const outside=mode===0||mode===1||mode===3;
@@ -3970,7 +4120,7 @@ function draw(forceHud=true){
  // Compress immediately before a wall, then ease back out on clear ground. Both
  // endpoints remain in the same vertical plane, so steering cannot move the view sideways.
  const clearance=limit<1?max(.035,limit-.24/max(delta.length(),.1)):1;
- if(clearance<cameraWallScale)cameraWallScale=clearance;
+ if(clearance<cameraWallScale||gestureFrame)cameraWallScale=clearance;
  else cameraWallScale=mix(cameraWallScale,clearance,paused?1:1-Math.exp(-7*clamp(frameClock||1/60,1/240,.08)));
  if(cameraWallScale<.999){
   C.position.copy(eye).addScaledVector(delta,cameraWallScale);
@@ -3981,7 +4131,11 @@ function draw(forceHud=true){
  C.lookAt(cameraAim);
  }
  if(mode===4&&!menu){
-  const eye=cameraCabEye.set(-.43,spec.heavy==='bus'?1.125:spec.heavy==='truck'?1.15:1.24,spec.heavy==='bus'?-1.54:spec.heavy==='truck'?-1.48:.04);if(fleetActive)eye.copy(fleetActive.eye);
+  const eye=cameraCabEye.set(-.43,spec.heavy==='bus'?1.125:spec.heavy==='truck'?1.15:1.24,spec.heavy==='bus'?-1.54:spec.heavy==='truck'?-1.48:.04);
+  if(fleetActive)eye.copy(fleetActive.eye);
+  else if(model===21&&solarisInterior.eye)eye.copy(solarisInterior.eye);
+  else if(spec.heavy){const cab=(spec.heavy==='bus'?busModel:truckModel).userData.heavyCabin;if(cab?.driver?.eye)eye.fromArray(cab.driver.eye);}
+
   body.getWorldQuaternion(cameraCabQ);C.position.copy(eye.applyMatrix4(body.matrixWorld));C.up.set(0,1,0).applyQuaternion(cameraCabQ);
   // Scale the seat location, never the view vector: the tractor uses 3.34× length
   // but only 1.27× width. Multiplying gaze by that transform distorted yaw and pitch.
@@ -3990,9 +4144,10 @@ function draw(forceHud=true){
   C.lookAt(cameraCabDirection.add(C.position));
  }else C.up.set(0,1,0);
   C.near=!menu&&(mode===2||mode===4)?.065:!menu&&cameraWallScale<.45?.12:.30;
- const fovGoal=clamp(cameraTargetFov(C.aspect,v)*(!menu&&(mode===2||mode===4)?clamp(camZoom/6.43,.68,1.20):1),32,95);
+ const fovGoal=cameraTargetFov(C.aspect,v);
  chaseFov=chaseFov?mix(chaseFov,fovGoal,paused?1:1-Math.exp(-6*clamp(frameClock||1/60,1/240,.08))):fovGoal;
- C.fov=chaseFov;if(menu)garageCamera();else if(C.view?.enabled)C.clearViewOffset();}
+ // Only speed-related FOV changes are damped. Pinch applies on this frame.
+ C.fov=clamp(chaseFov*(!menu&&(mode===2||mode===4)?clamp(camZoom/6.43,.68,1.20):1),32,95);if(menu)garageCamera();else if(C.view?.enabled)C.clearViewOffset();}
  if(level===12)updateEastChunks(x,z,C.position.x,C.position.z);if((level===13||level===14)&&(menu||mode===0||mode===1||mode===3)&&C.position.y<streetSupportHeight(level,C.position.x,C.position.z)+.60){C.position.y=streetSupportHeight(level,C.position.x,C.position.z)+.60;C.lookAt(cameraAim);}
  weatherFrame(frameClock);C.updateProjectionMatrix()
  sky.position.copy(C.position);sun.target.position.set(x,(level===13||level===14)?y:0,z);if(astraEnv.mode==='classic')sun.position.set(x-52,sun.target.position.y+48,z-51);else sun.position.copy(sun.target.position).addScaledVector(astraSunVector,81)
@@ -4005,11 +4160,12 @@ function draw(forceHud=true){
  $('impactInfo').textContent=impactCount?'Удары: '+impactCount+' · макс. '+Math.round(impactPeak)+' км/ч':'Повреждения: нет';$('crushInfo').textContent=!body.visible?'Кузов разорван':!engineAssembly.visible?'Двигатель сорван · нет тяги':'Смятие: '+Math.round(crushDepth*100)+' см';}
  updateDriveAudio(forceHud);
  let inside=mode===4&&!menu, hidden=[];cockpit.visible=inside&&model!==21&&!spec.heavy&&!fleetActive;
- if(fleetActive)fleetActive.roles.steer.rotation.z=-steer*2;
- if(spec.heavy==='bus'&&typeof busSteering!=='undefined')busSteering.rotation.z=-steer*2;
- if(spec.heavy==='truck'&&typeof truckSteering!=='undefined')truckSteering.rotation.z=-steer*2;
- if(model===21&&solarisSteering){solarisSteering.rotation.z=-steer*2;solarisInterior.update(Math.round(hypot(v,u)*3.6),rpm);}
- if(inside){if(fleetActive||spec.heavy){const driver=dummyRigs.find(d=>d.side<0);if(driver?.root.visible){hidden.push(driver.root);driver.root.visible=false;}}steering.rotation.z=-steer*2;for(let m of panes)if(m.visible){hidden.push(m);m.visible=false;}}
+ if(fleetActive){fleetActive.roles.steer.rotation.z=-steer*13.2;if(inside)fleetActive.cockpitDetails?.update(hypot(v,u)*3.6,rpm,spec.drivetrain.red,v<-.1?'R':v>.1?'D':'N');}
+ if(spec.heavy==='bus'&&typeof busSteering!=='undefined')busSteering.rotation.z=-steer*16.5;
+ if(spec.heavy==='truck'&&typeof truckSteering!=='undefined')truckSteering.rotation.z=-steer*16.5;
+ if(inside&&spec.heavy){const cab=(spec.heavy==='bus'?busModel:truckModel).userData.heavyCabin;cab?.update?.(v||0,rpm||0,spec.drivetrain?.red||1);}
+ if(model===21&&solarisSteering){solarisSteering.rotation.z=-steer*13.2;solarisInterior.update(Math.round(hypot(v,u)*3.6),rpm);}
+ if(inside){if(model===21||fleetActive||spec.heavy){const driver=dummyRigs.find(d=>d.side<0);if(driver?.root.visible){hidden.push(driver.root);driver.root.visible=false;}}steering.rotation.z=-steer*2;for(let m of panes)if(m.visible){hidden.push(m);m.visible=false;}}
  let farHidden=[],materialSwaps=[];const list=level===12?eastFleet:level===11?ukFleet:level===9?highwayTraffic:urban?fleet:[];
  proxyTraffic(list,farHidden);
  if(weakMode){
@@ -4029,7 +4185,7 @@ function draw(forceHud=true){
 $('reset').onclick=()=>{reset();astraSetupSettle(.005);draw()}
 // Camera pointers are exclusively acquired on the rendering canvas -- never on pedals/HUD.
 const cameraPointers=new Map(), cameraCanvas=R.domElement;
-let cameraGesture=null,orbit=0,orbitTilt=.321,orbitZoom=6.43,headYaw=0,headPitch=0;
+let cameraGesture=null,cameraInputDirty=false,orbit=0,orbitTilt=.321,orbitZoom=6.43,headYaw=0,headPitch=0;
 const garageOrbit={angle:2.26,tilt:Math.atan(.28),zoom:1};
 function garageInspectRotate(delta){garageOrbit.angle=Math.atan2(sin(garageOrbit.angle+delta),cos(garageOrbit.angle+delta));if(menu)draw(false);}
 function garageInspectHome(){garageOrbit.angle=2.26;garageOrbit.tilt=Math.atan(.28);garageOrbit.zoom=1;if(menu)draw(false);}
@@ -4043,7 +4199,7 @@ let cameraModeLabel=-1,cameraMotionMode=-1;
 const cameraHomeButton=$('camHome');
 const cameraNames=['Позади','Дальний','Капот','Обзор','Салон'];
 // Camera comfort preferences are deliberately separate from the physics and replay state.
-const cameraPrefsKey='razlom-camera-v2';
+const cameraPrefsKey='razlom-camera-v3';
 function cameraPrefsSanitize(raw){
  const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  return {fov:['normal','wide','narrow'].includes(raw?.fov)?raw.fov:'normal',
@@ -4053,7 +4209,10 @@ function cameraPrefsSanitize(raw){
   dragX:raw?.dragX==='invert'?'invert':'direct',dragY:raw?.dragY==='invert'?'invert':'direct'};
 }
 let cameraPrefs=cameraPrefsSanitize(null);
-try{cameraPrefs=cameraPrefsSanitize(JSON.parse(localStorage.getItem(cameraPrefsKey)||'null'));}catch{}
+try{const saved=localStorage.getItem(cameraPrefsKey);if(saved)cameraPrefs=cameraPrefsSanitize(JSON.parse(saved));else{
+ // Direct axes are the new default, even if a previous camera experiment saved an inversion.
+ const old=JSON.parse(localStorage.getItem('razlom-camera-v2')||'null');cameraPrefs=cameraPrefsSanitize({...old,dragX:'direct',dragY:'direct'});localStorage.setItem(cameraPrefsKey,JSON.stringify(cameraPrefs));
+}}catch{}
 function cameraShakeFactor(){return cameraPrefs.shake==='off'?0:cameraPrefs.shake==='soft'?.32:1;}
 function cameraTargetFov(aspect,speed){
  const offset=cameraPrefs.fov==='wide'?10:cameraPrefs.fov==='narrow'?-8:0;
@@ -4078,7 +4237,7 @@ function updateCameraLabel(){
  b.title='Камера: '+name+' · нажмите для смены (C)';b.setAttribute('aria-label',b.title);
 }
 function clearCameraPointers(){
- const ids=[...cameraPointers.keys()];cameraPointers.clear();cameraGesture=null;
+ const ids=[...cameraPointers.keys()];cameraPointers.clear();cameraGesture=null;cameraInputDirty=false;
  for(const id of ids){try{if(cameraCanvas.hasPointerCapture?.(id))cameraCanvas.releasePointerCapture(id);}catch{}}
 }
 function resetCameraView(){
@@ -4093,13 +4252,13 @@ function centerDrivingCamera(){
  resetCameraView();draw(false);
 }
 $('camHome').onclick=centerDrivingCamera;
+function syncCameraInput(){
+ // No gesture springs, delayed pointer tracking or momentum after finger-up.
+ camOrbit=orbit;camTilt=orbitTilt;camZoom=orbitZoom;camHeadYaw=headYaw;camHeadPitch=headPitch;
+}
 function updateCameraMotion(){
  if(cameraMotionMode!==mode){resetCameraView();}
- updateCameraLabel();
- const k=paused||replay?.playing===false?1:1-Math.exp(-39*clamp(frameClock||1/60,1/240,.08));
- camOrbit+=Math.atan2(sin(orbit-camOrbit),cos(orbit-camOrbit))*k;
- camTilt=mix(camTilt,orbitTilt,k);camZoom=mix(camZoom,orbitZoom,k);
- camHeadYaw=mix(camHeadYaw,headYaw,k);camHeadPitch=mix(camHeadPitch,headPitch,k);
+ syncCameraInput();updateCameraLabel();
 }
 function centeredChaseDimensions(d,h){
  const dt=clamp(frameClock||1/60,1/240,.08), k=paused?1:1-Math.exp(-7*dt);
@@ -4111,7 +4270,7 @@ function centeredChaseDimensions(d,h){
  else{chaseD=mix(chaseD,targetD,k);chaseH=mix(chaseH,targetH,k);}
  return [chaseD,chaseH];
 }
-function cameraRedraw(){updateCameraLabel();if(menu&&tab===0||(paused||replay&&!replay.playing)&&!menu)draw(false);}
+function cameraRedraw(){syncCameraInput();updateCameraLabel();cameraInputDirty=true;if(menu&&tab===0||(paused||replay&&!replay.playing)&&!menu)draw(false);}
 function cameraPinchDistance(){
  const p=[...cameraPointers.values()];return p.length===2?hypot(p[0].x-p[1].x,p[0].y-p[1].y):0;
 }
@@ -4120,7 +4279,7 @@ function cameraRebase(afterPinch=false){
   const dist=cameraPinchDistance();cameraGesture={kind:'pinch',startDistance:dist,lastDistance:dist,active:false};
  }else if(cameraPointers.size===1){
   if(afterPinch){cameraGesture={kind:'hold'};return;}
-  const [id,p]=cameraPointers.entries().next().value;cameraGesture={kind:'drag',id,startX:p.x,startY:p.y,lastX:p.x,lastY:p.y,active:false,threshold:p.type==='mouse'?4:8};
+  const [id,p]=cameraPointers.entries().next().value;cameraGesture={kind:'drag',id,startX:p.x,startY:p.y,lastX:p.x,lastY:p.y,active:false,threshold:1};
  }else cameraGesture=null;
 }
 cameraCanvas.style.touchAction='none';
@@ -4138,7 +4297,7 @@ cameraCanvas.onpointermove=e=>{
  e.preventDefault?.();p.x=e.clientX;p.y=e.clientY;const g=cameraGesture;if(!g)return;
  if(g.kind==='pinch'){
   const dist=cameraPinchDistance();if(dist<12)return;
-  if(!g.active){if(abs(dist-g.startDistance)<max(5,g.startDistance*.025))return;g.active=true;}
+  if(!g.active){if(abs(dist-g.startDistance)<1)return;g.active=true;}
   if(g.lastDistance>=12){if(menu)garageOrbit.zoom=clamp(garageOrbit.zoom*g.lastDistance/dist,.8,1.55);else orbitZoom=clamp(orbitZoom*g.lastDistance/dist,3.8,19);}
   g.lastDistance=dist;cameraRedraw();return;
  }
@@ -4147,8 +4306,8 @@ cameraCanvas.onpointermove=e=>{
   const span=hypot(p.x-g.startX,p.y-g.startY);
   if(span<g.threshold)return;
   g.active=true;
-  // Consume the dead-zone so first intentional movement has no sudden jump.
-  g.lastX=g.startX+(p.x-g.startX)*g.threshold/span;g.lastY=g.startY+(p.y-g.startY)*g.threshold/span;
+  // Carry the entire displacement on first meaningful motion, not a lost 8px.
+  g.lastX=g.startX;g.lastY=g.startY;
  }
  const dx=p.x-g.lastX,dy=p.y-g.lastY;
  g.lastX=p.x;g.lastY=p.y;
@@ -4156,11 +4315,14 @@ cameraCanvas.onpointermove=e=>{
  // therefore cannot change the angle. A right swipe moves an external camera to its
  // screen-right; from inside the car, where the eye is fixed, it turns the gaze right.
  const gain=cameraPrefs.sensitivity==='gentle'?.64:cameraPrefs.sensitivity==='fast'?1.45:1;
- const lookX=clamp(dx/max(1,innerWidth),-.5,.5)*3.75*gain*(cameraPrefs.dragX==='invert'?-1:1);
- const lookY=clamp(dy/max(1,innerHeight),-.5,.5)*2.03*gain*(cameraPrefs.dragY==='invert'?-1:1);
+ // Equal angular sensitivity per CSS pixel in both axes; use the shorter
+ // viewport dimension so portrait rotation no longer changes one axis alone.
+ const pixels=max(1,min(innerWidth,innerHeight)),radPerPixel=2.65*gain/pixels;
+ const lookX=dx*radPerPixel*(cameraPrefs.dragX==='invert'?-1:1);
+ const lookY=dy*radPerPixel*(cameraPrefs.dragY==='invert'?-1:1);
  if(menu){garageOrbit.angle=angleWrap(garageOrbit.angle-lookX);garageOrbit.tilt=clamp(garageOrbit.tilt-lookY,.09,.98);}
  else if(mode===0||mode===1||mode===3){orbit=angleWrap(orbit+lookX);orbitTilt=clamp(orbitTilt-lookY,.075,1.18);}
- else if(mode===2||mode===4){headYaw=clamp(headYaw+lookX,-1.46,1.46);headPitch=clamp(headPitch-lookY,-.55,.62);}
+ else if(mode===2||mode===4){headYaw=mode===4?angleWrap(headYaw+lookX):clamp(headYaw+lookX,-1.46,1.46);headPitch=clamp(headPitch-lookY,-.55,.62);}
  cameraRedraw();
 };
 function finishCameraPointer(e){
@@ -4244,7 +4406,7 @@ function installSteeringWheel(){
   e.preventDefault?.();
   const dx=e.clientX-p.x,dy=e.clientY-p.y;if(!Number.isFinite(dx)||!Number.isFinite(dy))return;
   if(!p.kind&&Math.hypot(dx,dy)>4)p.kind=Math.abs(dy)>Math.abs(dx)*1.2&&Math.abs(p.x-p.cx)>p.radius*.4?'spin':'drag';
-  let raw=dx/(p.radius*.78);
+  let raw=dx/(p.radius*.65);
   if(p.kind==='spin'){
    const r=Math.hypot(e.clientX-p.cx,e.clientY-p.cy),theta=Math.atan2(e.clientY-p.cy,e.clientX-p.cx);
    if(r>p.radius*.22){let delta=theta-p.angle;if(delta>Math.PI)delta-=2*Math.PI;if(delta< -Math.PI)delta+=2*Math.PI;p.sum=clamp(p.sum+delta,-1.8,1.8);}
@@ -5151,22 +5313,46 @@ function buildSolarisInterior(root){
  const dialBlack=new T.MeshStandardMaterial({color:0x13191f,roughness:.58});
  const lit=new T.MeshBasicMaterial({color:0xb2dce8});
  const red=new T.MeshBasicMaterial({color:0xf96a43});
- const buckets=new Map();
+ const thread=new T.MeshStandardMaterial({color:0x7c858c,roughness:.94,side:T.DoubleSide});
+ const buttonRed=new T.MeshStandardMaterial({color:0x882d29,roughness:.85});
+ const buckets=new Map(),cardMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.83});
+ // The alternating low-contrast weave is generated once, encoded in sRGB and
+ // mipmapped. Its small repeating scale avoids noise from distant or mobile views.
+ const d=new Uint8Array(32*32*4);
+ for(let j=0;j<32;j++)for(let i=0;i<32;i++){const k=(j*32+i)*4,v=207+((i^j)&1)*12+((i>>1)&1)*7+((j>>2)&1)*8;d[k]=d[k+1]=d[k+2]=v;d[k+3]=255;}
+ const cloth=new T.DataTexture(d,32,32,T.RGBAFormat);cloth.colorSpace=T.SRGBColorSpace;
+ cloth.wrapS=cloth.wrapT=T.RepeatWrapping;cloth.generateMipmaps=true;cloth.minFilter=T.LinearMipmapLinearFilter;cloth.magFilter=T.LinearFilter;cloth.repeat.set(5,7);cloth.needsUpdate=true;
+ for(let m of [fabric,insert])m.map=cloth;
+
  function queue(geo,mat,parent=root,x=0,y=0,z=0,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0){
    const q=new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz));
    geo.applyMatrix4(new T.Matrix4().compose(new V(x,y,z),q,new V(sx,sy,sz)));
+   if(parent.userData.solarisDoorCard){
+     const rgb=new Float32Array(geo.attributes.position.count*3),c=mat.color;
+     for(let i=0;i<rgb.length;i+=3){rgb[i]=c.r;rgb[i+1]=c.g;rgb[i+2]=c.b;}
+     geo.setAttribute('color',new T.BufferAttribute(rgb,3));mat=cardMaterial;
+   }
    let set=buckets.get(parent);if(!set){set=new Map();buckets.set(parent,set)}let arr=set.get(mat);if(!arr){arr=[];set.set(mat,arr)}arr.push(geo);
  }
  function flush(){
    for(let [parent,byMat] of buckets)for(let [mat,gs] of byMat){
-     let pos=[],idx=[],base=0;
-     for(let g of gs){let p=g.attributes.position;
-       for(let i=0;i<p.count;i++)pos.push(p.getX(i),p.getY(i),p.getZ(i));
-       let ids=g.index?.array;if(ids)for(let i of ids)idx.push(i+base);else for(let i=0;i<p.count;i++)idx.push(i+base);
+     let pos=[],norm=[],uv=[],rgb=[],idx=[],base=0;
+     for(let g of gs){
+       if(!g.attributes.normal)g.computeVertexNormals();
+       const p=g.attributes.position,n=g.attributes.normal,t=g.attributes.uv,c=g.attributes.color;
+       for(let i=0;i<p.count;i++){
+         pos.push(p.getX(i),p.getY(i),p.getZ(i));norm.push(n.getX(i),n.getY(i),n.getZ(i));
+         uv.push(t?t.getX(i):p.getX(i),t?t.getY(i):p.getZ(i));
+         if(c)rgb.push(c.getX(i),c.getY(i),c.getZ(i));
+       }
+       const ids=g.index?.array;if(ids)for(let i of ids)idx.push(i+base);else for(let i=0;i<p.count;i++)idx.push(i+base);
        base+=p.count;g.dispose();
      }
-     let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();
-     let m=mesh(g,mat,0,0,0,parent);m.name='Solaris interior trim';m.castShadow=false;
+     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(norm,3));
+     g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));if(rgb.length)g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));g.setIndex(idx);g.computeBoundingSphere();
+     const m=mesh(g,mat,0,0,0,parent);m.name=parent.userData.solarisDoorCard?'Solaris sculpted door trim':'Solaris interior trim';
+     m.userData.solarisCabinFixed=true;m.castShadow=false;
+
    }
    buckets.clear();
  }
@@ -5245,42 +5431,120 @@ function buildSolarisInterior(root){
    for(let k=0;k<4;k++)tube(satin,[[cx-.049,.906+.012*k,-.678],[cx+.049,.906+.012*k,-.678]],.0025,root,2);
  }
  tube(rubber,[[.25,.752,-.605],[.33,.729,-.603],[.58,.732,-.603],[.71,.761,-.625]],.006,root,10);
- // Upholstered, asymmetric bolsters, head restraints and sewn central insert surfaces.
- for(let side of [-1,1]){
-  let cx=side*.43;
-  loft('z',[
-    [-.32,cx,.435,.133,.025],[-.24,cx,.458,.195,.065],[.02,cx,.455,.208,.075],[.27,cx,.458,.208,.073],[.48,cx,.46,.156,.05]
-  ],fabric,root,14);
-  loft('z',[[-.245,cx,.499,.11,.012],[-.14,cx,.513,.145,.018],[.21,cx,.519,.147,.017],[.36,cx,.508,.12,.011]],insert);
-  for(let s of [-1,1]){
-   oval(fabric,cx+s*.145,.504,.068,.061,.065,.29,root,0,0,0,10,7);
-  }
-  loft('y',[
-    [.49,cx,.43,.166,.065],[.62,cx,.47,.21,.085],[.77,cx,.515,.203,.092],[.94,cx,.56,.187,.088],[1.06,cx,.60,.14,.058],[1.10,cx,.615,.079,.035]
-  ],fabric,root,14);
-  loft('y',[[.58,cx,.391,.127,.028],[.73,cx,.442,.132,.028],[.88,cx,.484,.132,.030],[1.01,cx,.54,.084,.022]],insert);
-  for(let s of [-1,1]){
-   tube(satin,[[cx+s*.066,1.064,.60],[cx+s*.066,1.15,.654]],.017,root,2);
-   tube(rubber,[[cx+s*.154,.63,.408],[cx+s*.155,.82,.462],[cx+s*.134,.97,.516]],.007,root,8);
-  }
-  oval(fabric,cx,1.19,.657,.139,.076,.066,root,-.10,0,0,14,8);
-  // Door card follows the cabin's flank; the inward handle and sculpted armrest stay below beltline.
-  loft('z',[
-   [-1.00,side*.77,.70,.025,.074],[-.79,side*.824,.708,.068,.191],
-   [-.27,side*.84,.711,.060,.205],[.20,side*.843,.715,.058,.198],[.66,side*.845,.709,.060,.186],[1.13,side*.831,.70,.056,.17],[1.40,side*.795,.69,.019,.106]
-  ],skin,root,14);
-  loft('z',[[-.68,side*.797,.758,.057,.038],[-.42,side*.753,.744,.073,.045],[.08,side*.753,.735,.068,.046],[.26,side*.795,.738,.050,.035]],fascia);
-  loft('z',[[.39,side*.79,.75,.049,.028],[.58,side*.764,.737,.061,.04],[.96,side*.764,.734,.064,.038],[1.1,side*.80,.735,.036,.026]],fascia);
-  tube(satin,[[side*.786,.86,-.51],[side*.766,.872,-.38],[side*.79,.869,-.26]],.012,root,9);
-  tube(satin,[[side*.786,.846,.60],[side*.766,.856,.71],[side*.79,.848,.79]],.011,root,8);
-  oval(rubber,side*.771,.65,-.57,.023,.085,.085,root,0,0,0,10,7);
+ // Seats: a single tangent-smooth shell with separate fabric panels, no inset
+ // pills intersecting the cushions. The dashed line is a true welt at a panel edge.
+ const doors=[], seatMounts=[], seated=[];
+ function cc(x,y,z,w,h,d,mat,parent=root,rx=0,ry=0,rz=0){
+   queue(new T.BoxGeometry(w,h,d),mat,parent,x,y,z,1,1,1,rx,ry,rz);
  }
- // Rear bench with low head restraints, clear of the sloping rear window.
- loft('z',[[.78,0,.435,.63,.041],[.88,0,.457,.74,.068],[1.10,0,.466,.73,.075],[1.33,0,.47,.67,.058]],fabric,root,16);
- loft('y',[[.49,0,1.32,.63,.075],[.63,0,1.38,.70,.09],[.82,0,1.43,.68,.078],[.971,0,1.47,.55,.035]],fabric,root,16);
- for(let cx of [-.44,.44]){
-   loft('y',[[.56,cx,1.24,.15,.027],[.73,cx,1.31,.16,.027],[.88,cx,1.37,.12,.022]],insert);
-   oval(fabric,cx,.98,1.45,.12,.055,.047,root,0,0,0,10,7);
+ function ottoman(axis,rows,arc,bodyMat,accentMat){
+   const n=24,P=[],I=[[],[]],idx=[],uv=[],ss=axis==='y',pwr=(v,e)=>Math.sign(v)*Math.pow(Math.abs(v),e);
+   const xyz=([a,x,y,rx,ry,e=.53],angle)=>{
+     let k=Math.cos(angle),l=Math.sin(angle),xx=x+rx*pwr(k,e),yy=y+ry*pwr(l,e);
+     // More forward side bolsters alongside the recessed centre of the seatback.
+     if(ss)yy-=.020*Math.pow(Math.abs(k),2)*Math.max(0,-l);
+     return ss?[xx,a,yy]:[xx,yy,a];
+   };
+   for(let j=0;j<rows.length;j++)for(let i=0;i<n;i++){P.push(...xyz(rows[j],2*Math.PI*i/n));uv.push(i/n,j/(rows.length-1));}
+   const face=(b,a,c,d)=>{if(ss)b.push(a,d,c);else b.push(a,c,d);};
+   for(let j=0;j<rows.length-1;j++)for(let i=0;i<n;i++){
+     const a=j*n+i,b=j*n+(i+1)%n,c=a+n,d=b+n;
+     const dst=I[i>=arc[0]&&i<arc[1]?1:0];face(dst,a,b,c);face(dst,b,d,c);
+   }
+   for(let edge of [0,rows.length-1]){
+     let center=P.length/3,[a,x,y]=rows[edge];P.push(...(ss?[x,a,y]:[x,y,a]));uv.push(.5,edge?1:0);
+     for(let i=0;i<n;i++){const k=edge*n+i,j=edge*n+(i+1)%n;if(edge)face(I[0],center,k,j);else face(I[0],center,j,k);}
+   }
+   idx.push(...I[0],...I[1]);
+   const pos=new T.Float32BufferAttribute(P,3),tex=new T.Float32BufferAttribute(uv,2),g=new T.BufferGeometry();g.setAttribute('position',pos);g.setIndex(idx);g.computeVertexNormals();
+   for(let i=0;i<2;i++){const h=new T.BufferGeometry();h.setAttribute('position',pos.clone());h.setAttribute('normal',g.attributes.normal.clone());h.setAttribute('uv',tex.clone());h.setIndex(I[i]);queue(h,i?accentMat:bodyMat);}
+   g.dispose();
+   for(let edge of arc){
+     let points=rows.map(row=>xyz(row,edge*2*Math.PI/n));
+     // Fine woven stitching across the material boundary, not jagged cutouts.
+     for(let i=0;i<points.length-1;i++){
+       const a=points[i],b=points[i+1],d=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),n=Math.max(1,Math.round(d/.038));
+       const pick=t=>a.map((x,j)=>mix(x,b[j],t));
+       for(let k=0;k<n;k++)tube(thread,[pick((k+.17)/n),pick((k+.76)/n)],.0015,root,1);
+     }
+   }
+ }
+ function headrest(x,y,z,w,h){
+   // Pair of adjustable bright posts, each entering both the backrest and pad.
+   for(let off of [-w*.47,w*.47])tube(satin,[[x+off,y-.117,z-.045],[x+off,y-.041,z-.021]],.0085,root,2);
+   loft('y',[[y-h,x,z,.70*w,.029],[y-h*.68,x,z,w,.052],[y+h*.31,x,z,w*.94,.047],[y+h,x,z+.005,.67*w,.024]],fabric,root,16);
+   tube(thread,[[x-w*.71,y-h*.29,z-.045],[x,y-h*.52,z-.053],[x+w*.71,y-h*.29,z-.045]],.0018,root,5);
+ }
+ function buckle(x,y,z){
+   tube(rubber,[[x,y-.081,z+.018],[x,y-.030,z+.009],[x,y,z]],.010,root,2);
+   cc(x,y+.014,z,.032,.049,.026,rubber,root,-.16);
+   cc(x,y+.035,z-.001,.025,.005,.020,buttonRed,root,-.16);
+ }
+ for(let s of [-1,1]){
+   const x=s*.43;
+   const cushion=[
+    [-.323,x,.462,.117,.027,.70],[-.293,x,.468,.186,.050,.58],[-.230,x,.463,.208,.060,.52],[-.098,x,.455,.223,.068,.48],
+    [.082,x,.453,.222,.072,.50],[.234,x,.459,.216,.068,.48],[.347,x,.468,.202,.063,.53],[.408,x,.471,.173,.044,.63]
+   ];
+   ottoman('z',cushion,[3,9],fabric,insert);
+   const back=[[.492,x,.386,.173,.044,.68],[.572,x,.420,.211,.077,.56],[.698,x,.466,.218,.086,.56],[.814,x,.505,.212,.091,.50],[.925,x,.545,.193,.081,.53],[1.035,x,.582,.158,.063,.59],[1.095,x,.604,.095,.031,.73]];
+   ottoman('y',back,[15,21],fabric,insert);
+   headrest(x,1.171,.638,.119,.066);
+   // Two steel fixed tracks, sliding channel, low runners, cross-member and
+   // four distinct load paths between the cushion pan and floor. Feet overlap
+   // the carpet; rails attach to the feet; the risers enter the cushion pan.
+   for(let off of [-.127,.127]){
+     cc(x+off,.367,.045,.060,.030,.498,rubber);
+     cc(x+off,.389,.045,.040,.018,.455,satin);
+     cc(x+off,.401,.080,.029,.013,.374,rubber);
+     for(let z of [-.132,.272]){
+       cc(x+off,.404,z,.041,.070,.060,fascia);
+       cc(x+off,.359,z,.061,.023,.073,fascia);
+       oval(satin,x+off,.372,z+.022,.008,.004,.008,root,0,0,0,8,4);
+       seatMounts.push([x+off,z]);
+     }
+   }
+   cc(x,.425,.113,.312,.035,.394,skin);
+   tube(rubber,[[x-.113,.413,-.225],[x-.092,.414,-.270],[x+.092,.418,-.270],[x+.113,.419,-.224]],.009,root,7);
+   knob(rubber,x+s*.212,.480,.252,.032,.017,root,12);  // height lever and manual recline knob
+   tube(rubber,[[x+s*.205,.448,.10],[x+s*.225,.454,.028],[x+s*.224,.458,-.051]],.012,root,3);
+   buckle(x-s*.190,.506,.314);
+   seated.push([x,.615,.316]);
+   // Distinct front/rear door cards. Each group moves with the real door,
+   // so broken-off exterior sheet metal does not leave a floating armrest.
+   for(let rear of [false,true]){
+     const key=(s<0?'l':'r')+(rear?'r':'f'),door=group(root);
+     door.name='Solaris interior door card '+key;door.userData.solarisCabinFixed=true;door.userData.solarisDoorCard=key;
+     doors.push([key,door]);
+     const a=rear?.145:-.969,b=rear?1.095:.127;
+     loft('z',[[a,s*.830,.624,.024,.168],[a+.095,s*.851,.622,.053,.252],[(a+b)*.5,s*.862,.616,.054,.273],[b-.080,s*.846,.620,.050,.259],[b,s*.822,.615,.026,.175]],skin,door,16);
+     loft('z',[[a+.145,s*.781,.749,.031,.027],[a+.235,s*.756,.748,.052,.039],[b-.244,s*.753,.735,.057,.041],[b-.110,s*.786,.740,.037,.028]],fascia,door,12);
+     loft('z',[[a+.213,s*.807,.791,.023,.025],[(a+b)*.50,s*.794,.781,.022,.069],[b-.138,s*.806,.788,.020,.033]],insert,door,12);
+     tube(satin,[[s*.787,.845,a+.177],[s*.769,.865,a+.248],[s*.785,.860,a+.334]],.007,door,5);
+     tube(rubber,[[s*.741,.746,a+.202],[s*.730,.745,a+.279],[s*.729,.742,a+.395]],.008,door,4);
+     // Dynamic passenger/driver distinction: master switch bank, pocket and speaker grilles.
+     for(let i=0;i<(!rear&&s<0?4:1);i++)cc(s*.756,.783,a+.286+i*.038,.027,.006,.023,rubber,door);
+     tube(fascia,[[s*.810,.550,a+.317],[s*.782,.525,a+.407],[s*.780,.532,b-.174],[s*.815,.553,b-.112]],.012,door,7);
+     oval(rubber,s*.808,.553,a+.214,.017,.069,.074,door,0,0,0,12,7);
+     for(let j=-2;j<=2;j++)tube(fascia,[[s*.790,.552+j*.015,a+.158],[s*.790,.552+j*.015,a+.266]],.0018,door,1);
+   }
+   loft('y',[[.349,s*.776,.135,.026,.050],[.472,s*.809,.136,.028,.048],[.718,s*.820,.137,.024,.044],[.878,s*.810,.138,.016,.043]],rubber,root,10);
+   // B-pillar seat belt stowage and lower anchor, approximating the routing of the stock 3-point belt.
+   tube(rubber,[[s*.774,.846,.144],[s*.757,.736,.139],[s*.752,.539,.144],[s*.759,.412,.158]],.006,root,5);
+   cc(s*.756,.825,.145,.015,.038,.024,satin,root);
+ }
+ // Installed rear bench: continuous, stitched fabric and a center section,
+ // not three floating pillows. Narrow seams indicate the split-folding backrests.
+ const rearPad=[[.734,0,.429,.59,.029],[.796,0,.446,.717,.050],[.939,0,.457,.746,.067],[1.115,0,.461,.730,.079],[1.291,0,.472,.659,.061]];
+ const rearBack=[[.487,0,1.271,.64,.058],[.574,0,1.311,.690,.078],[.702,0,1.369,.690,.072],[.831,0,1.421,.659,.059],[.947,0,1.465,.537,.035]];
+ ottoman('z',rearPad,[2,10],fabric,insert);ottoman('y',rearBack,[14,22],fabric,insert);
+ for(let z of [.826,1.149])cc(0,.393,z,1.142,.095,.115,skin);
+ for(let [cx,k] of [[-.442,1],[0,.69],[.442,1]])headrest(cx,k===1?1.037:.971,k===1?1.442:1.412,k===1?.101:.078,k===1?.048:.043);
+ for(let cx of [-.249,.206,.282])buckle(cx,.521,1.130);
+ for(let side of [-1,1]){
+   tube(rubber,[[side*.638,.952,1.47],[side*.670,.815,1.383],[side*.679,.633,1.303],[side*.672,.510,1.221]],.007,root,8);
+   tube(thread,rearPad.map(([z,_x,y,_w,h])=>[side*.220,y+h-.0008,z]),.002,root,8);
+   tube(thread,rearBack.map(([y,_x,z,_w,h])=>[side*.224,y,z-h-.001]),.002,root,8);
  }
  // Floor and central transmission tunnel; gear boot is sculpted rather than a cube.
  loft('z',[[-1.01,0,.352,.69,.05],[-.72,0,.34,.76,.045],[.56,0,.33,.75,.05],[1.40,0,.35,.68,.05]],rubber,root,14);
@@ -5289,9 +5553,32 @@ function buildSolarisInterior(root){
  oval(satin,.02,.794,-.124,.053,.045,.046,root,0,0,0,12,8);
  oval(rubber,.02,.81,-.124,.043,.030,.041,root,0,0,0,12,8);
  tube(rubber,[[.101,.62,.28],[.102,.68,.11],[.103,.705,.035]],.024,root,10);
- for(let cx of [-.46,-.31]){
-   oval(rubber,cx,.43,-.71,.053,.072,.017,root,-.35,0,0,10,6);
+ // Load-bearing floor mats, accelerator and brake aligned to the driver's footwell.
+ for(let side of [-1,1])for(let [z0,z1] of [[-.951,-.275],[.466,.758]]){
+   const cx=side*.432;
+   loft('z',[[z0,cx,.373,.113,.009],[z0+.06,cx,.377,.182,.010],[z1-.046,cx,.378,.177,.009],[z1,cx,.374,.125,.008]],fabric,root,16);
+   for(let i=1;i<5;i++){
+     const z=mix(z0,z1,i/5);tube(rubber,[[cx-.138,.388,z],[cx+.138,.388,z]],.003,root,1);
+   }
  }
+ for(let [cx,w,h] of [[-.506,.094,.054],[-.335,.044,.129]]){
+   tube(rubber,[[cx,.58,-.87],[cx,.50,-.813],[cx,.438,-.738]],.010,root,3);
+   cc(cx,.426,-.723,w,h,.022,rubber,root,-.35);
+   for(let i=-1;i<=1;i++)tube(fascia,[[cx-w*.40,.426+i*h*.24,-.708],[cx+w*.40,.426+i*h*.24,-.708]],.0017,root,1);
+ }
+ // Column enters the steering boss; both indicator and wiper stalks stay still.
+ tube(skin,[[-.43,.966,-.897],[-.43,1.025,-.577],[-.43,1.040,-.477]],.045,root,6);
+ for(let side of [-1,1]){
+   tube(rubber,[[-.43+side*.044,1.014,-.582],[-.43+side*.147,1.056,-.575],[-.43+side*.221,1.070,-.57]],.011,root,5);
+   oval(rubber,-.43+side*.220,1.070,-.57,.030,.014,.015,root,0,0,0,10,6);
+ }
+ // Parking brake boot, handbrake grip, two cup recesses and a small armrest.
+ loft('z',[[.115,.016,.552,.108,.019],[.248,.016,.557,.125,.022],[.412,.016,.542,.121,.018],[.519,.016,.531,.092,.019]],fascia,root,12);
+ for(let z of [.185,.302]){
+   const rim=new T.TorusGeometry(.041,.004,5,16);queue(rim,skin,root,.012,.576,z,1,1,1,-Math.PI*.5);
+   queue(new T.CircleGeometry(.039,16),dialBlack,root,.012,.574,z,1,1,1,-Math.PI*.5);
+ }
+ loft('z',[[.357,.017,.582,.094,.027],[.407,.017,.609,.106,.048],[.505,.017,.614,.107,.049],[.577,.017,.593,.087,.030]],skin,root,12);
  // Steering wheel, three sculpted spokes and a central airbag boss.
  const steering=group(root,-.43,1.04,-.48);
  steering.rotation.x=-.24;
@@ -5316,7 +5603,7 @@ function buildSolarisInterior(root){
    gauges[1].rotation.z=scale(speedKmh,220);
  }
  update();
- return {steering,update,gauges};
+ return {steering,update,gauges,doors,seatMounts,seated,eye:new V(-.43,1.24,.16)};
 }
 
 const solarisBody=buildSolarisBody(solarisBodyRoot);
@@ -5345,6 +5632,7 @@ function solarisDetachPanels(skin,root){
  src.dispose();return out;
 }
 const solarisPanels=solarisDetachPanels(solarisBody.skin,solarisBodyRoot);
+for(let [key,card] of solarisInterior.doors){const panel=solarisPanels[key];if(panel)panel.attach(card);}
 // Modelled mirror pods, painted handles, metal trim and windscreen wipers.
 const solarisChrome=new T.MeshStandardMaterial({color:0xb6c0c6,metalness:.77,roughness:.24,side:T.DoubleSide});
 const solarisRubber=new T.MeshStandardMaterial({color:0x151c22,roughness:.85});
@@ -5448,9 +5736,9 @@ function buildSolarisOccupant(d){
   let shoulder=[side*.134,.275,-.045],
       elbow=ri===0?[side*.193,.112,-.326]:[side*.168,.078,-.118],
       hand=ri===0?[side*.135,.315,-.685]:[side*.122,-.028,-.342];
-  dummyLimb(nt,shoulder,elbow,.051,shirt);
-  dummyLimb(nt,elbow,hand,.038,shirt);
-  oval(nt,...hand,.035,.046,.031,skin,10,7);
+  const upper=dummyLimb(nt,shoulder,elbow,.051,shirt),lower=dummyLimb(nt,elbow,hand,.038,shirt),palm=oval(nt,...hand,.035,.046,.031,skin,10,7);
+  if(ri===0){(d.driverArms??=[]).push({side,shoulder:new V(...shoulder),upper,lower,palm,
+   upperLen:new V(...shoulder).distanceTo(new V(...elbow)),lowerLen:new V(...elbow).distanceTo(new V(...hand))});}
  }
  // Seat belt runs across the chest, not a floating cuboid.
  let belt=mesh(new T.TubeGeometry(new T.CatmullRomCurve3([new V(d.side*.125,.285,-.077),new V(0,.16,-.101),new V(-d.side*.096,.045,-.083)]),12,.014,5,false),solarisOccupantBelt,0,0,0,nt);
@@ -5480,7 +5768,7 @@ function selectOccupantVisuals(d,active){
   if(other[i].parent===parents[i])parents[i].remove(other[i]);
   if(wanted[i].parent!==parents[i])parents[i].add(wanted[i]);
  }
- if(active){d.root.position.set(d.side*.43,.54,.30);d.torso.position.set(0,.12,-.030);d.head.position.set(0,.50,-.020);}
+ if(active){d.torso.position.set(0,.12,-.030);d.head.position.set(0,.50,-.020);}
  else{d.torso.position.set(0,.12,0);d.head.position.set(0,.50,-.015);}
 }
 for(let side of [-1,1]){
@@ -5641,44 +5929,187 @@ function heavyWheelCut(a,span,side,zmin,zmax,upper,arches,lower){
   },side<0);
  }
 }
-function heavyDash(rig,type){
- const bus=type==='bus',int=group(rig),a=heavyBuilder(int,type+' · driver cab',true);
- const front=bus?-2.015:-2.070,wid=bus?1.61:1.64;
- hBox(a,HMat.cab,0,.755,front,wid,.132,.27,.035,.09);
- hBox(a,HMat.frame,-.435,.862,front+.081,.435,.112,.17,.035,-.37);
- for(let i=0;i<2;i++){
-  const x=-.529+i*.183,z=front+.178;
-  a.oval(HMat.iron,x,.871,z,.074,.045,.010);
-  a.oval(HMat.frame,x,.871,z+.010,.064,.038,.008);
-  a.capsule(HMat.lens,[[x-.009,.868,z+.017],[x+.026,.890,z+.017]],.003,1);
+// Interior geometry is in body coordinates. The rig's metres-per-axis scale
+// applies only once, as for windows, chassis and the independently detached parts.
+const HInt=(()=>{
+ const std=(color,roughness=.88,metalness=0,map=null)=>new T.MeshStandardMaterial({color,roughness,metalness,map,side:T.DoubleSide});
+ const pattern=texture(128,(g,n)=>{
+  g.fillStyle='#24607b';g.fillRect(0,0,n,n);
+  for(let row=0;row<16;row++)for(let col=0;col<13;col++){
+   const x=col*10+(row%2)*5-4,y=row*8;
+   g.fillStyle=(row*17+col*5)%9===0?'#c9783b':(row*7+col*13)%4===0?'#81a7b2':'#3c829b';
+   g.fillRect(x+2,y+2,5,1);g.fillRect(x+4,y+3,2,2);
+  }
+ });
+ const stipple=texture(128,(g,n)=>{g.fillStyle='#4b5354';g.fillRect(0,0,n,n);let s=8761;
+  for(let i=0;i<1900;i++){s=(Math.imul(s,1664525)+1013904223)>>>0;let x=s&127,y=(s>>>17)&127;g.fillStyle=i%5===0?'#b4b6ac45':'#111a2462';g.fillRect(x,y,i%11===0?2:1,1);}});
+ return {floor:std(0xd0d4cf,.96,0,stipple),wall:std(0x788085),cap:std(0xb6b7aa),shell:std(0x263742),
+  busFabric:std(0xffffff,.95,0,pattern),cloth:std(0x424a50,.97),pleat:std(0x59646b,.97),
+  dash:std(0x343d42,.82),pad:std(0x232b30,.91),thread:std(0x98a8a7),belt:std(0x20252a),
+  yellow:std(0xd4ad3b,.66,.16),metal:std(0x8a9599,.56,.45),night:new T.MeshBasicMaterial({color:0xa0cfd5}),
+  hot:new T.MeshBasicMaterial({color:0xfc6644}),gauge:new T.MeshBasicMaterial({color:0x152125}),
+  glow:new T.MeshStandardMaterial({color:0xe7f0e8,emissive:0xd1e8ec,emissiveIntensity:.23,roughness:.46})};
+})();
+function hIntLoft(a,mat,axis,rows,segments=10){
+ const p=[],ix=[],uv=[],power=(v,k)=>sign(v)*abs(v)**k;
+ function pos(z,x,y){return axis==='y'?[x,z,y]:[x,y,z];}
+ function tri(i,j,k){ix.push(i,axis==='y'?k:j,axis==='y'?j:k);}
+ for(let k=0;k<rows.length;k++){
+  const [z,cx,cy,rx,ry,e=.68]=rows[k];
+  for(let i=0;i<segments;i++){const t=2*pi*i/segments;p.push(...pos(z,cx+rx*power(cos(t),e),cy+ry*power(sin(t),e)));uv.push(i/segments,k/(rows.length-1));}
+  if(k>0)for(let i=0;i<segments;i++){const h=(k-1)*segments+i,j=(k-1)*segments+(i+1)%segments;tri(h,j,h+segments);tri(j,j+segments,h+segments);}
  }
- for(let i=0;i<6;i++)hBox(a,i===3?HMat.amber:HMat.rubber,.261+.067*i,.827,front+.044,.045,.021,.050,.004,-.44);
- hBox(a,HMat.frame,.28,.857,front+.075,.269,.083,.018,.013,-.43);
- hBox(a,HMat.seat,.28,.858,front+.086,.229,.049,.008,.003,-.43);
- for(let i=0;i<4;i++)hBox(a,HMat.iron,-.76,.804+i*.008,front+.102+i*.021,.052,.008,.013,.002);
- for(let s of [-1,1]){
-  if(bus&&s>0)continue;
-  const x=s*.435,z=bus?-1.685:-1.557;
-  hBox(a,HMat.frame,x,.579,z,.21,.12,.18,.022);
-  hBox(a,HMat.cloth,x,.672,z-.015,.325,.10,.25,.034,-.09,0,0,4);
-  hBox(a,HMat.cloth,x,.865,z+.094,.318,.307,.088,.035,.115,0,0,4);
-  hBox(a,HMat.cloth,x,1.048,z+.101,.191,.113,.065,.023,.09);
+ const [z0,x0,y0]=rows[0],[z1,x1,y1]=rows.at(-1),b=p.length/3,last=b-segments;
+ p.push(...pos(z0,x0,y0),...pos(z1,x1,y1));uv.push(.5,0,.5,1);
+ for(let i=0;i<segments;i++){const j=(i+1)%segments;tri(b,j,i);tri(b+1,last+i,last+j);}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();a.put(g,mat);
+}
+function hInteriorBatch(root,name){
+ const a=heavyBuilder(root,name,true),flush=a.flush;
+ a.flush=()=>{flush();for(const m of root.children)if(m.isMesh){m.castShadow=false;m.receiveShadow=false;m.userData.heavyCabinTrim=true;}return root;};return a;
+}
+function hDriverSeat(a,x,z,base,bus){
+ const back=bus?-.012:-.022; // padded front face stays behind the occupant's H-point
+ const mat=HInt.cloth,seam=HInt.metal,k=bus?.67:.52;
+ // The heavy body's longitudinal scale is 2.60/3.34. Correct the
+ // seat itself to a roughly 49 cm physical contact cushion, preserving
+ // the back and pelvis anchor. The mounts follow the cushion forward edge.
+ const cz=d=>z+.125+(d-.125)*k;
+ // The rail bottoms meet the floor, and the adjustable concertina is integral
+ // to the metal pedestal rather than an upholstered box floating above it.
+ for(const s of [-1,1]){
+  hBox(a,HInt.metal,x+s*.104,base+(bus?.006:.012),cz(0),.039,bus?.037:.025,.264*k,.006);
+  hBox(a,HInt.pad,x+s*.104,base+.025,cz(0),.031,.015,.211*k,.004);
  }
- if(!bus){
-  hBox(a,HMat.cloth,0,.937,-1.44,1.69,.254,.035,.014);
-  for(let i=0;i<25;i++)hBox(a,HMat.cab,i*.065-.78,.939,-1.464,.012,.24,.01,.003);
-  hBox(a,HMat.frame,.02,.822,-1.86,.14,.175,.19,.019);
-  a.capsule(HMat.iron,[[.024,.87,-1.858],[.051,.964,-1.855]],.008,1);a.oval(HMat.rubber,.055,.969,-1.855,.029,.018,.022);
+ hBox(a,HInt.shell,x,base+.064,cz(0),.241,.093,.181*k,.025,0,0,0,3);
+ for(let i=0;i<4;i++)hBox(a,HInt.pad,x,base+.030+i*.018,cz(0),.249+(i%2)*.012,.017,.187*k,.009,0,0,0,2);
+ hBox(a,HInt.metal,x,.620,cz(0),.264,.025,.225*k,.014);
+ hIntLoft(a,mat,'z',[
+  [cz(-.156),x,.652,.087,.028],[cz(-.129),x,.656,.166,.036],[cz(-.059),x,.658,.182,.037],
+  [cz(+.063),x,.653,.172,.041],[cz(+.112),x,.650,.132,.034],[cz(+.125),x,.648,.066,.020]
+ ],14);
+ hIntLoft(a,HInt.pleat,'z',[[cz(-.135),x,.680,.081,.004],[cz(-.108),x,.691,.117,.006],[cz(-.028),x,.692,.119,.006],[cz(+.056),x,.688,.106,.006],[cz(+.098),x,.674,.064,.005]],12);
+ for(let side of [-1,1]){
+  a.capsule(mat,[[x+side*.130,.669,cz(-.141)],[x+side*.157,.691,cz(-.067)],[x+side*.156,.692,cz(+.034)],[x+side*.112,.679,cz(+.103)]],.018,8);
+  a.capsule(seam,[[x+side*.114,.692,cz(-.113)],[x+side*.121,.703,cz(-.045)],[x+side*.118,.700,cz(+.047)],[x+side*.094,.694,cz(+.076)]],.0028,7);
  }
+ const bz=z+.133+back,upper=d=>bus?bz+d:min(bz+d,-1.489);
+ hIntLoft(a,mat,'y',[
+  [.657,x,bz-.049,.119,.026],[.700,x,bz-.025,.169,.041],[.764,x,bz+.012,.174,.052],
+  [.864,x,upper(.037),.166,.050],[.963,x,upper(.054),.161,.039],[1.009,x,upper(.060),.116,.030],[1.024,x,upper(.060),.067,.015]
+ ],14);
+ hIntLoft(a,HInt.pleat,'y',[
+  [.707,x,bz-.065,.095,.006],[.765,x,bz-.035,.121,.010],[.866,x,bz-.008,.123,.011],[.956,x,upper(.018),.102,.008],[.995,x,upper(.032),.072,.006]
+ ],12);
+ for(let side of [-1,1]){
+  a.capsule(seam,[[x+side*.091,.718,bz-.068],[x+side*.113,.785,bz-.043],[x+side*.113,.869,bz-.024],[x+side*.099,.959,bz+.017],[x+side*.066,.996,upper(.034)]],.003,9);
+  a.prism(HInt.metal,x+side*.049,1.039,upper(.064),.006,.079,0,0,0,8);
+ }
+ hIntLoft(a,mat,'y',[[1.043,x,upper(.067),.058,.023],[1.063,x,upper(.068),.101,.038],[1.107,x,upper(.075),.105,.039],[1.141,x,upper(.080),.092,.031],[1.154,x,upper(.078),.062,.024]],12);
+ hBox(a,HInt.shell,x+.177,.730,cz(.018),.027,.107,.112*k,.012,0,0,0,3);
+ a.capsule(HInt.metal,[[x+.18,.731,cz(-.040)],[x+.193,.728,cz(-.090)]],.007,3);
+ hBox(a,HInt.hot,x-.163,.748,z+.060,.024,.021,.036,.005);
+ hBox(a,HInt.pad,x-.165,.715,z+.067,.024,.057,.027,.007);
+}
+function hIntGauge(a,face,needleRoot,bus,which){
+ const scale=which?.073:.084,ry=.65;
+ // Quantized engraved ticks; no per-frame canvas work. Needles are the
+ // only moving gauge meshes, parented on a correctly placed shaft.
+ a.put(new T.CircleGeometry(scale+.013,28),HInt.metal,...face,1,ry,1);
+ a.put(new T.CircleGeometry(scale+.004,28),HInt.gauge,face[0],face[1],face[2]+.002,1,ry,1);
+ for(let i=0;i<=10;i++){const t=mix(-.77,.77,i/10)*pi,x=sin(t)*scale*.87,y=cos(t)*scale*.87*ry;
+  hBox(a,i>=9&&which?HInt.hot:HInt.night,face[0]+x,face[1]+y,face[2]+.004,i%5===0?.006:.0035,i%5===0?.014:.008,.003,.0015,0,0,-t,1);}
+ const needle=group(needleRoot,face[0],face[1],face[2]+.007),na=hInteriorBatch(needle,'Heavy cab live needle');
+ hBox(na,HInt.hot,0,scale*.34,0,.005,scale*.78,.004,.001,0,0,0,1);na.flush();
+ a.oval(HInt.metal,face[0],face[1],face[2]+.010,.010,.008,.003);
+ return needle;
+}
+function heavyDash(rig,type,busSpan=null){
+ const bus=type==='bus',int=group(rig),a=hInteriorBatch(int,bus?'Cityline · moulded driver cockpit':'Longhaul · moulded driver cockpit');
+ const eye=[-.43,bus?1.125:1.15,bus?-1.704:-1.576],
+    pelvis=[-.435,.735,bus?-1.686:-1.552],centre=[-.435,bus?.888:.895,bus?-1.963:-1.797],
+    zSeat=bus?-1.751:-1.625,dashZ=bus?-2.077:-2.068;
+ const seatBases=[],floor=bus?.526:.500;
+ // Sculpted layered cowl and driver-facing fascia, tapered into the side
+ // panels rather than hanging as a straight block across the windshield.
+ a.surface(HInt.dash,21,9,(u,v)=>{const x=mix(-.88,bus?.50:.89,u),clampx=Math.max(0,1-abs(x+.42)*1.5);
+  return [x,.768+Math.sin(v*pi)*.056+clampx*.037+.018*cos(u*pi),dashZ+v*.24+.065*abs(x)**1.6];});
+ a.surface(HInt.pad,21,4,(u,v)=>{const x=mix(-.88,bus?.50:.89,u),s=Math.max(0,1-abs(x+.42)*1.5);
+  return [x,.660+v*(.108+s*.037+.018*cos(u*pi)),dashZ+.24+.065*abs(x)**1.6-.022*(1-v)];},true);
+ a.capsule(HInt.metal,[[-.852,.768,dashZ+.271],[-.527,.802,dashZ+.245],[-.033,.782,dashZ+.239],[bus?.47:.855,.753,dashZ+.285]],.007,12);
+ // Two real dials shifted above the steering spokes, with ventilation and
+ // an offset controls bank so the driver has an unobstructed windshield.
+ const dialZ=bus?-2.075:-1.979,dialY=bus?.902:.914,nroot=group(int);
+ hBox(a,HInt.pad,-.433,dialY,dialZ-.025,.410,.185,.075,.037,-.13,0,0,4);
+ const needles=[hIntGauge(a,[-.532,dialY,dialZ+.017],nroot,bus,0),hIntGauge(a,[-.326,dialY,dialZ+.017],nroot,bus,1)];
+ hBox(a,HInt.gauge,-.431,dialY-.070,dialZ+.016,.125,.026,.012,.006);
+ for(let i=0;i<5;i++)hBox(a,i===2?HInt.hot:HInt.night,-.468+i*.019,dialY-.070,dialZ+.024,.008,.007,.002,.001,0,0,0,1);
+ for(const x of [-.770,bus?.246:.525]){
+  hBox(a,HInt.pad,x,.802,dashZ+.255,.169,.065,.044,.011,-.22,0,0,3);
+  for(let k=-2;k<=2;k++)hBox(a,HInt.metal,x,.801+k*.010,dashZ+.279,.133,.004,.006,.001,0,0,0,1);
+ }
+ const panelX=bus?.071:.043,panelZ=bus?-1.835:-1.775;
+ hBox(a,HInt.dash,panelX,.722,panelZ,.292,.190,.155,.022,-.17,0,0,4);
+ hBox(a,HInt.gauge,panelX,.764,panelZ+.085,.231,.073,.013,.014,-.17);
+ hBox(a,HMat.seat,panelX,.764,panelZ+.094,.207,.050,.004,.006,-.17);
+ for(let i=0;i<5;i++)hBox(a,i<2&&bus?HInt.yellow:HInt.night,panelX-.077+i*.038,.763,panelZ+.099,.020,.005,.002,.0015,0,0,0,1);
+ for(let i=0;i<4;i++)a.prism(i===2?HInt.hot:HInt.pad,panelX-.087+i*.059,.697,panelZ+.087,.017,.012,pi/2,0,0,12);
+ const shellCfg=bus?busCfg:truckCfg;
+ a.surface(HInt.dash,20,5,(u,v)=>{
+  const x=mix(-.962,.962,u),y=mix(floor-.006,shellCfg.lo-.007,v);
+  return [x,y,shellCfg.nose(y,x)+.026];
+ });
+ if(bus){
+  hBox(a,HInt.wall,-.803,.761,-1.828,.125,.161,.422,.026);
+  for(let i=0;i<5;i++)a.prism(i===2?HInt.hot:HInt.yellow,-.799,.846,-1.970+i*.067,.015,.011,0,0,0,10);
+  // Glazed partition stays below the driver's rear eye line. A yellow
+  // grab post and fare validator remain inside the front vestibule.
+  hBox(a,HInt.wall,-.65,.704,-1.521,.538,.337,.055,.018);
+  a.capsule(HInt.yellow,[[-.361,.529,-1.499],[-.361,.929,-1.499],[-.361,1.410,-1.499]],.011,4);
+  hBox(a,HInt.dash,.466,.958,-1.507,.079,.105,.066,.013,-.26);
+  hBox(a,HInt.night,.466,.974,-1.468,.050,.039,.005,.004,-.26);
+  hBox(a,HInt.pad,.044,.624,-1.610,.132,.070,.165,.017);hBox(a,HInt.hot,.041,.667,-1.640,.034,.021,.040,.006);
+ }else{
+  // Truck centre tunnel and gear lever. Low rear lining instead of a wall
+  // slotted through the chair backs; roof console sits clear of the glass.
+  hBox(a,HInt.dash,0,.573,-1.772,.209,.142,.355,.031,0,0,0,4);
+  hBox(a,HInt.pad,.011,.645,-1.638,.166,.040,.069,.009);
+  a.capsule(HInt.metal,[[.049,.642,-1.784],[.059,.716,-1.816],[.083,.760,-1.803]],.009,6);
+  a.oval(HInt.pad,.086,.765,-1.804,.033,.023,.031);
+  a.surface(HInt.wall,16,6,(u,v)=>{const x=mix(-.921,.921,u),y=mix(.489,1.424,v);return [x,y,truckCfg.tail(y,x)-.024];},true);
+  hBox(a,HInt.cap,0,1.455,-1.881,1.484,.066,.493,.024,0,0,0,4);
+  hBox(a,HInt.glow,0,1.421,-1.714,.166,.008,.068,.006);
+  for(const s of [-1,1]){
+   hBox(a,HInt.wall,s*.944,.757,-1.795,.047,.200,.666,.019,0,0,0,4);
+   hBox(a,HInt.pad,s*.915,.803,-1.773,.091,.055,.279,.014);
+   hBox(a,HInt.metal,s*.904,.780,-1.929,.024,.023,.072,.004);
+  }
+ }
+ for(const s of (bus?[-1]:[-1,1])){
+  hDriverSeat(a,s*.435,zSeat,floor,bus);
+  const ck=bus?.67:.52,railZ=zSeat+.125*(1-ck),railPts=[-.104,.104].flatMap(dx=>[-.09,.09].map(dz=>[s*.435+dx,floor,railZ+dz*ck]));
+  seatBases.push({x:s*.435,z:zSeat,y:floor,top:.696,pelvis:[s*.435,.735,pelvis[2]],rails:railPts,cushion:[zSeat+.125-.281*ck,zSeat+.125],role:s<0?'driver':'passenger'});
+  hBox(a,HInt.pad,s*.435,floor+.005,dashZ+.182,.320,.010,.261,.009,0,0,0,3);
+ }
+ for(const [x,w] of [[-.516,.070],[-.361,.048]]){
+  hBox(a,HInt.metal,x,.559,dashZ+.171,w,.050,.021,.008,-.32);
+  for(let i=0;i<3;i++)hBox(a,HInt.pad,x,.545+i*.012,dashZ+.184,w*.78,.005,.004,.001,0,0,0,1);
+ }
+ a.capsule(HInt.pad,[[centre[0],.775,dashZ+.197],[centre[0],centre[1]-.023,centre[2]-.052]],.030,4);
+ const saloon=bus?hBusSaloon(busSpan,a):null;
  a.flush();
- const pivot=group(int,-.435,.871,front+.253);
- pivot.name=type+' steering wheel';pivot.rotation.x=-.23;
- const b=heavyBuilder(pivot,pivot.name,true);
- // Steering itself is slightly horizontally oval in body coordinates to compensate the anisotropic scale.
- b.put(new T.TorusGeometry(.158,.017,7,32),HMat.rubber,0,0,0,1,.71,1);
- for(let i=0;i<3;i++){const q=2*pi*i/3-.54,c=cos(q),s=sin(q);b.capsule(HMat.cab,[[.034*c,.026*s,0],[.143*c,.102*s,0]],.012,1);}
- b.oval(HMat.frame,0,0,.012,.055,.038,.022);b.oval(HMat.iron,0,.004,.031,.030,.012,.005);
- b.flush();return pivot;
+ const pivot=group(int,...centre);pivot.name=type+' steering wheel';pivot.rotation.x=-.28;
+ const b=hInteriorBatch(pivot,pivot.name),r=bus?.165:.158,sy=bus?.73:.72;
+ b.put(new T.TorusGeometry(r,.013,6,28),HInt.pad,0,0,0,1,sy,1);
+ for(const [i,q] of [[0,.25],[1,pi-.25],[2,-pi*.5]]){
+  const c=cos(q),s=sin(q);b.capsule(HInt.shell,[[c*.034,s*.026,0],[c*.097,s*.071,-.005],[c*r*.94,s*r*sy*.91,0]],i<2?.013:.018,4);
+ }
+ b.oval(HInt.shell,0,0,.010,.064,.050,.018);b.oval(HInt.metal,0,.002,.028,.020,.011,.004);
+ b.flush();
+ rig.userData.heavyCabin={driver:{eye,pelvis,wheel:centre},seats:seatBases,
+   update(speed,rev,maxRev){needles[0].rotation.z=mix(.77*pi,-.77*pi,clamp(abs(speed)*3.6/(bus?110:135),0,1));needles[1].rotation.z=mix(.77*pi,-.77*pi,clamp(rev/max(1,maxRev),0,1));}};
+ if(bus)Object.assign(rig.userData.heavyCabin,saloon,{seats:[...seatBases,...saloon.seats]});
+ rig.userData.heavyCabin.update(0,0,1);return pivot;
 }
 function heavyLamp(a,end,x,y,z,w,h,sweep=.025){
  const species=end<0?HMat.lens:light;
@@ -5695,6 +6126,101 @@ const busCfg={
  nose:(y,x)=>-2.316+.147*abs(x)**6+.142*max(0,y-1.02)**1.35,
  tail:(y,x)=>2.315-.146*abs(x)**6-.142*max(0,y-1.18)**1.35
 };
+function hBusSaloon(span,a){
+ const floor=.526,low=.499,wheelTop=.706,archRange=.318;
+ const seats=[],steps=[],floorPieces=[];
+ // Nonslip gangway, bonded to existing chassis floor. The shallow painted
+ // perimeter is broken into true vestibules and wheel pods, not a bridge
+ // drawn across a wheel or the door sill.
+ const deck=(x0,x1,z0,z1,y,mat=HInt.floor)=>{
+  hBox(a,mat,(x0+x1)*.5,y-.014,(z0+z1)*.5,x1-x0,.028,z1-z0,.012,0,0,0,2);
+  floorPieces.push([x0,x1,z0,z1,y]);};
+ deck(-.618,.618,-2.180,2.157,floor);
+ for(const s of [-1,1]){
+  const ends=[-2.180,2.157,...busAxleArches.flatMap(([z])=>[z-archRange,z+archRange]),...(s>0?busDoorCuts.flat():[])].sort((a,b)=>a-b);
+  for(let k=1;k<ends.length;k++){
+   const l=ends[k-1],r=ends[k],mid=(l+r)*.5;if(r-l<.001)continue;
+   const door=s>0&&busDoorCuts.find(([lo,hi])=>mid>lo&&mid<hi);
+   const wheel=busAxleArches.find(([z])=>abs(mid-z)<archRange-.00001);
+   const lo=s>0?.618:-.965,hi=s>0?.965:-.618;
+   if(wheel){
+    // Top sits above the tyre; the inboard closed riser supports the
+    // passenger seat and ends short of the steering/wheel envelope.
+    deck(lo,hi,l,r,wheelTop,HInt.floor);
+    hBox(a,HInt.wall,s*.637,(floor+wheelTop)*.5,mid,.060,wheelTop-floor,r-l+.006,.010,0,0,0,2);
+    for(const z of [l,r])hBox(a,HInt.wall,s*.797,(floor+wheelTop)*.5,z,.355,wheelTop-floor,.019,.009,0,0,0,2);
+   }else if(door){
+    const threshold=(l+r)*.5;
+    deck(.618,.953,l+.006,r-.006,low);
+    hBox(a,HInt.yellow,.941,low+.003,threshold,.019,.008,r-l-.019,.004);
+    hBox(a,HInt.pad,.898,low+.004,threshold,.051,.008,r-l-.036,.003);
+    hBox(a,HInt.wall,.629,(floor+low)*.5,threshold,.035,floor-low,r-l-.010,.005);
+    for(const d of [l+.042,r-.042]){
+     a.capsule(HInt.yellow,[[.871,low+.011,d],[.882,1.056,d],[.870,1.390,d]],.011,6);
+     hBox(a,HInt.pad,.900,1.010,d,.034,.041,.034,.007);
+    }
+    steps.push({z:threshold,x:.928,y:low,upper:floor,minZ:l,maxZ:r});
+   }else deck(lo,hi,l,r,floor);
+   // Lower inner panels stop at each door on the right; no roof-height
+   // opaque surface or overlapping glazing can hide the passengers.
+   if(!door&&r-l>.035){
+    const y0=wheel?wheelTop-.004:floor-.007;
+    a.surface(HInt.wall,max(1,Math.ceil((r-l)*9)),4,(u,v)=>span(s,mix(l+.011,r-.011,u),mix(y0,.920,v),-.033),s>0);
+    a.surface(HInt.cap,max(1,Math.ceil((r-l)*6)),1,(u,v)=>span(s,mix(l+.011,r-.011,u),mix(.920,.932,v),-.037),s>0);
+   }
+  }
+ }
+ const addSeat=(s,x,z,y,role='saloon')=>{
+  const sy=y+.098,xw=.139,k=.78,cz=d=>z+.121+(d-.121)*k;
+  for(const u of [-1,1]){
+   // Recess the mounting shoe into the actual nonslip deck; keep the top fixed.
+   hBox(a,HInt.shell,x+u*.090,y+.003,cz(+.028),.033,.035,.163*k,.006,0,0,0,1);
+   a.capsule(HInt.metal,[[x+u*.090,y+.012,cz(+.058)],[x+u*.090,y+.048,cz(+.048)],[x+u*.090,sy-.023,cz(+.017)]],.011,4);
+  }
+  // Deep-sided moulded shell and independently upholstered insert.
+  hIntLoft(a,HInt.shell,'z',[[cz(-.121),x,sy,.084,.019],[cz(-.099),x,sy,.134,.025],[cz(+.072),x,sy,.147,.028],[cz(+.121),x,sy,.108,.020]],10);
+  hIntLoft(a,HInt.busFabric,'z',[[cz(-.115),x,sy+.019,.076,.008],[cz(-.094),x,sy+.027,.119,.010],[cz(+.058),x,sy+.024,.125,.012],[cz(+.102),x,sy+.019,.086,.010]],10);
+  const zb=z+.103;
+  hIntLoft(a,HInt.shell,'y',[[sy-.016,x,zb-.020,.105,.021],[sy+.027,x,zb-.007,.143,.031],[sy+.142,x,zb+.020,.144,.037],[sy+.218,x,zb+.035,.130,.027],[sy+.247,x,zb+.038,.084,.016]],10);
+  hIntLoft(a,HInt.busFabric,'y',[[sy+.043,x,zb-.038,.087,.008],[sy+.064,x,zb-.037,.115,.012],[sy+.174,x,zb-.019,.119,.014],[sy+.213,x,zb+.004,.084,.009]],10);
+  a.capsule(HInt.yellow,[[x-.082,sy+.232,zb+.039],[x-.065,sy+.255,zb+.043],[x+.064,sy+.255,zb+.043],[x+.081,sy+.233,zb+.039]],.008,6);
+  seats.push({x,z,y,top:sy+.039,role,side:s,rails:[[x-.09,y,cz(.028)],[x+.09,y,cz(.028)]],cushion:[cz(-.121),z+.121],envelope:[x-xw,x+xw,cz(-.122),z+.17]});
+ };
+ const rowsL=[-.996,-.650,-.296,.058,.412,.774,1.126,1.491,1.856],rowsR=[-1.239,-.874,.304,.665,1.032,1.387];
+ for(const [s,rows] of [[-1,rowsL],[1,rowsR]])for(const [i,z] of rows.entries()){
+  // Seats beside the front-right and middle-right doors face the
+  // gangway with space left for boarding. One front left wheelchair
+  // space and a wide left standing bay remain unobstructed.
+  if(s>0&&busDoorCuts.some(([l,r])=>z-.135<r&&z+.180>l))continue;
+  const onPod=busAxleArches.some(([p])=>abs(z+.028-p)<archRange-.014);
+  if(!(s===-1&&(i===1||i===2)))addSeat(s,s*.438,z,floor);
+  // Only mount an outboard seat if both fore/aft rails have a single
+  // level support; adjacent rows step over dedicated wheel pods.
+  const seam=busAxleArches.some(([p])=>[p-archRange,p+archRange].some(c=>abs(z+.028-c)<.095));
+  if(!seam)addSeat(s,s*.760,z,onPod?wheelTop:floor);
+ }
+ // Yellow stanchions fixed from floor to the roof rail. Keep the continuous
+ // centre aisle clear to a minimum width of .51 local units (~0.64 m).
+ for(const s of [-1,1]){
+  for(const z of [-1.330,-.759,.212,1.047,1.744]){
+   if(s>0&&busDoorCuts.some(([l,r])=>z>=l-.10&&z<=r+.10))continue;
+   a.capsule(HInt.yellow,[[s*.285,floor+.006,z],[s*.292,1.103,z],[s*.339,1.405,z]],.010,7);
+  }
+  a.capsule(HInt.yellow,[[s*.339,1.405,-1.334],[s*.340,1.405,.221],[s*.339,1.405,1.797]],.012,15);
+  for(let i=0;i<7;i++){const z=-1.242+i*.466;
+   a.capsule(HInt.yellow,[[s*.34,1.408,z],[s*.343,1.335,z],[s*.344,1.309,z+.037],[s*.341,1.337,z+.082],[s*.34,1.408,z+.082]],.007,8);}
+ }
+ for(let i=0;i<5;i++){
+  const z=-1.409+i*.710;hBox(a,HInt.cap,0,1.493,z,1.206,.042,.505,.023,0,0,0,2);
+  hBox(a,HInt.glow,0,1.470,z,.195,.015,.332,.008);
+ }
+ // Wheelchair pad and low kick plate behind the forward seats.
+ hBox(a,HInt.pad,-.872,.687,-.636,.134,.260,.522,.023,0,0,0,3);
+ a.capsule(HInt.yellow,[[-.822,.924,-.948],[-.816,.924,-.647],[-.822,.924,-.322]],.011,7);
+ hBox(a,HInt.wall,0,.644,2.131,1.752,.233,.047,.009);
+ hBox(a,HInt.pad,0,.785,2.104,1.544,.053,.153,.017,0,0,0,3);
+ return {seats,steps,floorPieces,aisleWidth:.51};
+}
 function buildPlayerBus(){
  const a=heavyBuilder(busModel,'Cityline · body and exterior'),{left,right,sill,lo,hi,eave,w,nose,tail}=busCfg,span=heavyCoach(a,busCfg);
  for(let side of [-1,1]){
@@ -5756,27 +6282,7 @@ function buildPlayerBus(){
  board.surface(new T.MeshBasicMaterial({map:routeTex}),24,4,(u,v)=>{
   const x=(u*2-1)*.716,y=mix(1.447,1.514,v);return [x,y,nose(y,x)-.007];
  },true);board.flush();
- const p=heavyBuilder(group(busModel),'Cityline · passenger compartment',true);
- // Flat gangway, molded seats and continuous grab rails. Tall seats and wheel wells never block the aisle.
- for(let side of [-1,1]){
-  for(const [i,z] of [-1.11,-.792,-.457,-.120,.220,.554,.885,1.220,1.554,1.865].entries()){
-   if(side>0&&busDoorCuts.some(([l,r])=>z>l-.09&&z<r+.09))continue;
-   const raised=abs(abs(z)-1.19)<.33?.099:0,x=side*.687;
-   hBox(p,HMat.frame,x,.558+raised,z,.326,.145,.234,.027);
-   hBox(p,HMat.seat,x,.639+raised,z,.354,.062,.253,.021,0,0,0,4);
-   hBox(p,HMat.seat,x,.760+raised,z+.105,.352,.242,.068,.023,.12,0,0,4);
-   p.capsule(HMat.pole,[[x-.123,.823+raised,z+.122],[x,.851+raised,z+.126],[x+.120,.823+raised,z+.122]],.009,5);
-  }
-  for(const z of [-1.469,-.631,.207,1.051,1.739]){
-   p.capsule(HMat.pole,[[side*.392,.519,z],[side*.407,1.159,z],[side*.435,1.412,z]],.014,8);
-  }
-  p.capsule(HMat.pole,[[side*.416,1.412,-1.489],[side*.436,1.421,.00],[side*.428,1.420,1.88]],.014,13);
-  for(let i=0;i<10;i++){const z=-1.281+i*.314;p.capsule(HMat.pole,[[side*.429,1.417,z],[side*.436,1.330,z],[side*.430,1.306,z+.047],[side*.420,1.417,z+.047]],.009,10);}
-  for(const z of [-1.19,1.19])hBox(p,HMat.cab,side*.747,.622,z,.417,.143,.51,.033,0,0,0,4);
-  hBox(p,HMat.frame,side*.674,.494,-1.722,.554,.066,.475,.026);
- }
- for(let i=0;i<5;i++)hBox(p,HMat.lens,0,1.545,-1.39+i*.717,.21,.019,.34,.007);
- p.flush();return heavyDash(busModel,'bus');
+ return heavyDash(busModel,'bus',span);
 }
 const busSteering=buildPlayerBus();
 
@@ -5834,7 +6340,11 @@ function buildPlayerTruck(){
  hBox(a,HMat.iron,0,.531,-.629,.642,.086,.342,.040);
  a.oval(HMat.iron,0,.593,-.611,.351,.052,.225,.013);
  a.capsule(HMat.frame,[[0,.606,-.638],[.014,.608,-.579],[.103,.608,-.419]],.032,8);
- hBox(a,HMat.alloy,0,.489,-2.395,.406,.058,.016,.008);a.flush();heavyBumper(truckModel,3,-1,.480,-2.369);return heavyDash(truckModel,'truck');
+ hBox(a,HMat.alloy,0,.489,-2.395,.406,.058,.016,.008);a.flush();heavyBumper(truckModel,3,-1,.480,-2.369);
+ const floorGroup=group(truckModel),f=hInteriorBatch(floorGroup,'Longhaul · fitted cab floor');
+ hBox(f,HInt.floor,0,.487,-1.799,1.740,.026,.701,.012,0,0,0,4);f.flush();
+ const wheel=heavyDash(truckModel,'truck');truckModel.userData.heavyCabin.floorPieces=[[-.870,.870,-2.1495,-1.4485,.500]];
+ return wheel;
 }
 const truckSteering=buildPlayerTruck();
 const trailerPivot=group(truckModel,0,0,-.61);
@@ -5948,7 +6458,7 @@ const allPlayerWheels=[...regularWheels,...busWheels,...truckWheels];
 busModel.visible=truckModel.visible=false;
 // Exclude decorative subtrees *before* copying geometry. The trailer takes its
 // own correctly centred snapshot below; otherwise the entire set is cloned twice.
-const originalPieces=snapshot(body,m=>!m.userData.heavyFixed&&!isInside(m,cockpit)&&!isInside(m,solarisInteriorRoot)&&!isInside(m,trailerPivot)&&!dummyRigs.some(d=>isInside(m,d.root)));
+const originalPieces=snapshot(body,m=>!m.userData.heavyFixed&&!m.userData.solarisCabinFixed&&!isInside(m,cockpit)&&!isInside(m,solarisInteriorRoot)&&!isInside(m,trailerPivot)&&!dummyRigs.some(d=>isInside(m,d.root)));
 const busPieces=originalPieces.filter(p=>isInside(p.m,busModel)),truckPieces=originalPieces.filter(p=>isInside(p.m,truckModel)&&!isInside(p.m,trailerPivot)),regularPieces=originalPieces.filter(p=>!isInside(p.m,busModel)&&!isInside(p.m,truckModel)&&!isInside(p.m,solaris));
 const solarisPieces=originalPieces.filter(p=>isInside(p.m,solaris));
 const trailerPieces=snapshot(trailerPivot),trailerRig=group(S);
@@ -6750,6 +7260,7 @@ const fleetProfiles={};
    }
   }
   function screen(x,y,z,w,h,kind='wide'){
+   if(api.cabInstruments)return;
    api.box('cabin',x,y-.027,z+.010,w*.60,.052,.051,C.ink);
    api.box('cabin',x,y,z,w,h,.030,C.ink,-.09);
    api.box('cabin',x,y+.004,z+.017,w-.023,h-.018,.005,0x152c38,-.09);
@@ -7020,6 +7531,60 @@ function fleetWheel(side,p,id){
  for(let j=0;j<5;j++){let q=round(.055,.158,j*TAU/5);api.wheel('alloy',...q,.009,.009,0x44494a,'y');}
  p.wheelDecorate?.(api,side,id);b.finish();root.name='Fleet wheel '+id;root.userData.fleetId=id;return root;
 }
+/* A single quad-batched LED readout; no canvas redraws, textures, glyph meshes,
+   timers or render-target allocations. Only changed state modifies 3 colour ranges. */
+function fleetCabReadout(x,y,z,w,h,col,id){
+ const p=[],idx=[],rgb=[],chunks=[],lit=new T.Color(col),dim=new T.Color(0x26313a),panel=new T.Color(0x10202a);
+ const shape=(cx,cy,sx,sy,bevel=.18,c=panel)=>{
+  const k=p.length/3,xx=sx*.5,yy=sy*.5,b=Math.min(sx,sy)*bevel;
+  const v=[[-xx+b,-yy],[xx-b,-yy],[xx,-yy+b],[xx,yy-b],[xx-b,yy],[-xx+b,yy],[-xx,yy-b],[-xx,-yy+b]];
+  for(const q of v){p.push(x+cx+q[0],y+cy+q[1],z);rgb.push(c.r,c.g,c.b);}
+  for(let i=1;i+1<v.length;i++)idx.push(k,k+i,k+i+1);
+  chunks.push(k*3);return chunks.length-1;
+ };
+ shape(0,0,w*.96,h*.89,.25);
+ // Tiny orientation bands and scale marks are geometry, not burned-in text.
+ shape(-w*.422,h*.088,w*.013,h*.57,.2,new T.Color(0x486578));
+ shape(w*.198,-h*.035,w*.010,h*.60,.22,new T.Color(0x486578));
+ const dH=h*.50,dW=Math.min(w*.127,dH*.57),gap=dW*.22,line=Math.min(dW,dH)*.185;
+ const DIGIT=[[0,1],[1,.5],[1,-.5],[0,-1],[-1,-.5],[-1,.5],[0,0]];
+ const buckets=[];
+ for(let i=0;i<4;i++){
+  const CX=i===3?w*.345:-w*.113+(i-1)*(dW+gap),row=[];
+  for(const [px,py] of DIGIT){
+   const wide=px?line:dW,high=px?dH*.47:line;
+   row.push(shape(CX+px*dW*.49,-h*.088+py*dH*.50,wide,high,.42,dim));
+  }
+  buckets.push(row);
+ }
+ let dots=[];for(let i=0;i<10;i++)dots.push(shape((i-4.5)*w*.066,h*.339,w*.045,h*.065,.1,dim));
+ // Bring readout geometry forward by less than a millimetre above its own
+ // base panel to eliminate coplanar depth flicker in the cockpit close-up.
+ for(let j=8*3;j<p.length;j+=3)p[j+2]+=.00085;
+ const g=new T.BufferGeometry(),colors=new T.Float32BufferAttribute(rgb,3);
+ g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',colors.setUsage(T.DynamicDrawUsage));
+ g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();
+ const m=new T.Mesh(g,fleetMats.readout||(fleetMats.readout=new T.MeshBasicMaterial({vertexColors:true,side:T.FrontSide,toneMapped:false})));
+ m.userData.fleetRole='dashLCD';m.userData.fleetLive=true;m.name='Car '+id+' / live speed · gear · rev';
+ const masks=[63,6,91,79,102,109,125,7,127,111],gearMask={'N':84,'R':80,'D':94};
+ let prevK=-1,prevR=-1,prevG='';
+ function light(chunk,on){
+  const o=chunks[chunk],c=on?lit:dim;for(let k=o;k<o+24;k+=3){colors.array[k]=c.r;colors.array[k+1]=c.g;colors.array[k+2]=c.b;}
+ }
+ function update(speed,rev,gear){
+  const k=clamp(Math.floor(speed+.5),0,999),r=clamp(Math.round(rev*10),0,10);
+  if(k===prevK&&r===prevR&&gear===prevG)return;
+  if(k!==prevK)for(let j=0;j<3;j++){
+   const val=j===0?(k<100?-1:Math.floor(k/100)):j===1?(k<10?-1:Math.floor(k/10)%10):k%10;
+   const mask=val<0?0:masks[val];for(let n=0;n<7;n++)light(buckets[j][n],mask&(1<<n));
+  }
+  if(gear!==prevG)for(let n=0;n<7;n++)light(buckets[3][n],gearMask[gear]&(1<<n));
+  if(r!==prevR)for(let j=0;j<10;j++)light(dots[j],j<r);
+  prevK=k;prevR=r;prevG=gear;colors.needsUpdate=true;
+ }
+ update(0,0,'N');
+ return {m,update};
+}
 function buildFleetCar(id,p,carSpec){
  const root=new T.Group();root.name=p.name+' / authored coachwork';root.userData.fleetId=id;
  const b=fleetBuilder(root,id),{api,surface}=b,{tube,oval,box,wheel,quad}=api,rows=p.rows,R=p.cabin,[a,rf,rr,d,roof,rw]=R;
@@ -7088,7 +7653,7 @@ function buildFleetCar(id,p,carSpec){
   }
  }
  // Inner floor + fender walls stay below glass. No opaque deck runs across the passenger cell.
- box('cabin',0,sill+.035,(a+d)*.5,1.38,.055,d-a,0x292c2d);
+ // The shaped, wall-to-wall floor is resolved from the seat/footwell datum below.
  box('body',0,sill+.003,0,1.25,.078,4.03,0x333a40);
  for(const s of [-1,1]){tube('body',[[s*.57,sill-.042,-1.86],[s*.56,sill-.060,-.68],[s*.56,sill-.060,.86],[s*.58,sill-.045,1.9]],.034,0x505659);}
  const ends=[[-1,z0,'frontBumper'],[1,z1,'rearBumper']];
@@ -7150,49 +7715,416 @@ function buildFleetCar(id,p,carSpec){
   tube(left,[near,[X,Y,mirrorsZ+.022]],.023,0x252a2e);
   oval(left,X+s*.056,Y+.017,mirrorsZ+.02,.105,.059,.097,'body');oval(left,X+s*.060,Y+.018,mirrorsZ+.083,.085,.046,.025,0x82959c);
  }
- // Individual front seats, bolsters, head rests and seat seams. No flat interior proxy.
+ // Seat reference is the seated person's pelvis, not the crown of a generic sphere.
  const zSeat=Math.max(a+.50,Math.min(rr-.13,rf+.57)),seatBase=sill+.18,seatX=.425,
      eyeY=Math.min(roof-.095,Math.max(1.155,roof-.218)),dashZ=a+.12,steerZ=Math.min(zSeat-.24,a+.50);
  const steerP=new V(-seatX,Math.min(eyeY-.224,crown(dashZ,0)+.137),steerZ);
- const upholstery=p.seat==='bucket'?0x383f46:p.seat==='bench'?0x5c6260:0x4c5254;
- function seatAt(x,z,rear=false){
-  let wide=rear?.295:.298,sw=rear?.70:1;
-  oval('cabin',x,seatBase+.06,z,wide,.103,.298,upholstery);
-  oval('cabin',x,seatBase+.24,z+.19,wide*.97,.271*sw,.102,upholstery);
-  for(let si of [-1,1]){oval('cabin',x+si*wide*.76,seatBase+.112,z+.008,wide*.23,.073,.27,0x363d42);
-   if(!rear)oval('cabin',x+si*wide*.76,seatBase+.29,z+.172,wide*.23,.248,.098,0x343b40);}
-  let headY=Math.min(eyeY+.014,seatBase+.605*sw);box('cabin',x,headY-.07,z+.21,.105,.13,.022,0x8a9090);
-  oval('cabin',x,headY,z+.209,wide*.60,.105,.074,upholstery);
-  for(let k of [-1,0,1])tube('cabin',[[x+wide*k*.46,seatBase+.128,z-.19],[x+wide*k*.46,seatBase+.155,z],[x+wide*k*.46,seatBase+.13,z+.12]],.0048,0x767a76);
+ const seatY=eyeY-.636,seatTop=seatY-.075,seatBack=zSeat+.116;
+ // Layout, upholstery pattern, outer upholstery, inset and welt: individual factory trim.
+ const [layout,pattern,leather,insert,thread]=[
+  ['2+2','pleat',0x433934,0x996c4b,0xc29b73],['2+2','chevron',0x303942,0x465b6f,0x89aabd],
+  ['split','pleat',0x48483d,0x77745c,0xa2a18a],['split','channel',0x424b4c,0x73878a,0xa8b6ac],
+  ['2+2','pleat',0x513c35,0x9a735d,0xc9a285],['singlecab','pleat',0x4b4942,0x807464,0xaaa08b],
+  ['patrol','channel',0x37404a,0x536373,0x879aa8],['spider','chevron',0x34343b,0x504b4c,0xc49969],
+  ['split','quilt',0x4c4540,0x8b7a67,0xbca889],['split','chevron',0x323a42,0x535d60,0xc07863],
+  ['split','channel',0x4a4036,0x897057,0xbf9974],['split','sweep',0x4f5860,0x94a6a6,0xb0cace],
+  ['2+2','channel',0x3c363c,0x665560,0xb796af],['cargo','pleat',0x41494a,0x71807c,0x9aada6],
+  ['split','quilt',0x4a3732,0x906d55,0xbea183],['split','sweep',0x3c4351,0x65708c,0xa4adc2],
+  ['singlecab','channel',0x493b31,0x77604c,0xc49b71],['spider','channel',0x353e3b,0x69736b,0xb3b887],
+  ['split','quilt',0x544942,0x9d886d,0xc1ac92],['spider','sweep',0x393642,0x554d67,0xb2a3c5],
+  ['split','pleat',0x514b40,0x91846d,0xbaaf98]
+ ][id];
+ const sportSeat=p.seat==='bucket'||layout==='spider',suvSeat=p.kind==='suv'||pick||van,seatData=[];
+ const floorY=Math.max(sill+.071,seatY-.229),carpet=van||pick?0x383d3c:0x35383e;
+ const clip01=n=>Math.min(1,Math.max(0,n)),cosEase=q=>(1-Math.cos(Math.PI*clip01(q)))*.5;
+ const floorAt=z=>floorY+.092*(1-cosEase((z-a)/Math.max(.02,zSeat-.77-a)))*Number(z<zSeat-.77);
+ const floorHalf=z=>Math.max(.662,Math.min(.89,baseW(z)-.022));
+ // Wall-to-wall fitted carpet with a rising toe board; mat heel pads follow the floor,
+ // and the steel tracks have feet which actually meet it. All upholstery shares ONE packet.
+ surface('cabin',8,18,(u,v)=>{const z=mixF(a+.012,d-.012,v),xx=u*2-1;return [xx*floorHalf(z),floorAt(z)+.011*xx**8,z];},[0,1,0],carpet);
+ for(const s of [-1,1]){
+  const near=Math.max(a+.065,zSeat-.89),far=zSeat-.25;
+  surface('cabin',4,8,(u,v)=>{const z=mixF(near,far,v),x=s*seatX+(u*2-1)*(.198-.025*Math.cos(2*Math.PI*v));return [x,floorAt(z)+.008,z];},[0,1,0],0x262b30);
+  for(let j=0;j<4;j++){let z=mixF(near,far,.19+j*.165);box('cabin',s*seatX,floorAt(z)+.014,z,.256,.009,.010,0x485052);}
  }
- for(let s of [-1,1])seatAt(s*seatX,zSeat);if(!van&&!pick&&d-zSeat>1.10&&p.kind!=='super')for(let s of [-1,1])seatAt(s*seatX,Math.min(d-.38,zSeat+.83),true);
- oval('cabin',0,crown(dashZ,0)-.10,dashZ,.76,.128,.223,0x30373d);
- box('cabin',0,crown(dashZ,0)-.171,dashZ+.066,1.39,.12,.195,0x434549);
- for(let s of [-1,1]){box('cabin',s*.57,crown(dashZ,0)-.118,dashZ+.190,.144,.055,.012,0x20272c);
-  for(let k of [-1,0,1])box('cabin',s*.57,crown(dashZ,0)-.118+k*.013,dashZ+.198,.119,.004,.003,0x707675);}
- const gy=steerP.y+.010, gz=dashZ+.219;
- oval('cabin',-seatX,gy-.024,gz-.01,.223,.104,.064,0x272c32);
- for(let k of [-1,1]){let xx=-seatX+k*.079;wheel('cabin',xx,gy-.023,gz+.052,.050,.009,0x777e80);wheel('cabin',xx,gy-.023,gz+.059,.045,.006,0x1e252a);
-  tube('cabin',[[xx-.022,gy-.042,gz+.063],[xx+.007,gy-.018,gz+.064]],.004,0xe5a767);}
- const screenZ=dashZ+.203;
- box('cabin',0,crown(dashZ,0)-.012,screenZ,.217,.111,.016,0x252d31);box('cabin',0,crown(dashZ,0)-.012,screenZ+.011,.181,.079,.004,0x52727d);
- box('cabin',0,seatBase+.025,(steerZ+zSeat)*.5,.19,.13,.67,0x44494b);
- tube('cabin',[[0,seatBase+.084,steerZ+.23],[0,seatBase+.182,steerZ+.255]],.015,'chrome');oval('cabin',0,seatBase+.190,steerZ+.255,.030,.026,.029,0x282e32);
- const grip=.153,steerRing=[];for(let j=0;j<=32;j++){const y=Math.sin(j*2*Math.PI/32)*grip;steerRing.push([steerP.x+Math.cos(j*2*Math.PI/32)*grip,steerP.y+y,steerP.z-y*.27]);}
- tube('steer',steerRing,.018,0x262a30);for(let k of [0,2.45,Math.PI-.17]){let dx=grip*Math.cos(k),dy=grip*Math.sin(k);
-  tube('steer',[[steerP.x,steerP.y,steerP.z],[steerP.x+dx,steerP.y-dy,steerP.z+dy*.27]],.013,0x5d6265);}
- oval('steer',steerP.x,steerP.y,steerP.z,.064,.051,.023,0x353c42);
- for(let s of [-1,1]){const dr=doorRole(s);let zP=(frontDoorStart+frontDoorEnd)*.5;
-  box(dr,s*.827,seatBase+.125,zP,.046,.22,(frontDoorEnd-frontDoorStart)*.73,0x484d4e);
-  box(dr,s*.787,seatBase+.174,zP+.04,.074,.037,.29,0x353a3a);
+ // Surface ribbons have two triangles per segment; embroidery does not generate a tube/draw call per stitch.
+ function sew(path,dir,size,c){surface('cabin',path.length-1,1,(t,v)=>{const q=path[Math.round(t*(path.length-1))];return q.map((n,i)=>n+(v-.5)*size*dir[i]);},null,c);}
+ function contourRing(x,y,z,rx,rz,tiers,col){
+  const n=20,pnt=(f,j)=>{const t=f*2*Math.PI,cs=Math.cos(t),sn=Math.sin(t),q=tiers[j],sg=(v,e)=>Math.sign(v)*Math.pow(Math.abs(v),e);
+   return [x+rx*q[1]*sg(cs,.63),y+q[0],z+rz*q[2]*sg(sn,.66)+(q[3]||0)];};
+  surface('cabin',n,tiers.length-1,(f,v)=>pnt(f,Math.round(v*(tiers.length-1))),q=>[q[0]-x,0,q[2]-z],col);
+  for(const j of [0,tiers.length-1])surface('cabin',n,1,(f,v)=>{const p=pnt(f,j);return [mixF(x,p[0],v),p[1],mixF(z+(tiers[j][3]||0),p[2],v)];},[0,j?1:-1,0],col);
  }
+ function padTop(x,z,half,depth,h,rs,cover){
+  const rise=rs?.037:sportSeat?.055:.042,front=z-depth*.72,rear=z+depth*.28;
+  function pos(t,v){const k=Math.abs(t),ww=.923+.075*Math.sin(Math.PI*v)**.67-(rs?.013:.032)*v,
+   // Front waterfall edge; gently dished center with raised outer thighs.
+   yy=h+.023*(1-v)-.004*Math.sin(v*Math.PI)+rise*cosEase((k-.49)/.33)-.031*cosEase((k-.88)/.12);
+   return [x+half*t*ww,yy,mixF(front,rear,v)+.031*k**3*(1-2*v)];}
+  for(const [l,r,c,n] of [[-1,-.64,leather,4],[-.64,.64,cover,8],[.64,1,leather,4]])
+   surface('cabin',n,7,(u,v)=>pos(mixF(l,r,u),v),[0,1,0],c);
+  // A shared parameterization closes every waterfall edge, corner and underside exactly.
+  const xK=[-1,-.91,-.82,-.73,-.64,-.48,-.32,-.16,0,.16,.32,.48,.64,.73,.82,.91,1];
+  const edge=(t,v,b)=>{const q=pos(t,v),end=1-2*v;
+   return [x+(q[0]-x)*(1-.063*b),mixF(q[1],h-.10,b),q[2]+end*(.019*b-.012*Math.sin(b*Math.PI))];};
+  for(const side of [-1,1])surface('cabin',7,3,(u,b)=>edge(side,u,b),[side,0,0],leather);
+  for(const v of [0,1])surface('cabin',16,3,(u,b)=>edge(xK[Math.round(u*16)],v,b),[0,0,v?1:-1],leather);
+  surface('cabin',16,7,(u,v)=>edge(xK[Math.round(u*16)],v,1),[0,-1,0],leather);
+  for(const s of [-1,1]){
+   let pts=Array.from({length:7},(_,j)=>{let q=pos(s*.643,.075+j*.145);q[1]+=.002;return q;});sew(pts,[1,0,0],.006,thread);
+  }
+  if(pattern==='pleat'||pattern==='channel')for(const t of [-.38,0,.38]){
+   let pts=[.13,.35,.55,.78,.91].map(v=>{let q=pos(t,v);q[1]+=.0018;return q;});sew(pts,[1,0,0],.005,leather);
+  }
+ }
+ function backPad(x,z,half,h,height,rs,cover=insert,divided=false){
+  // Outward shoulder wings and a real lumbar mound, reclined about the cushion.
+  const wing=rs?.024:(sportSeat?.069:.040),tilt=rs?.083:(sportSeat?.119:.093);
+  const top=(sportSeat&&!rs)?.86:.91;
+  function face(t,v){const k=Math.abs(t),radius=rs?1:(.915+.081*Math.sin(v*Math.PI)-.115*cosEase((v-.77)/.23)+(sportSeat?.125*Math.exp(-((v-.755)**2)/.022)-.083*Math.exp(-((v-.42)**2)/.040):.023*Math.sin(v*Math.PI*2)));
+   return [x+half*radius*t,h+.009+height*v-(rs?.024:sportSeat?.040:.043)*k**3*cosEase((v-.73)/.27),
+    z+.106+tilt*v-.034*Math.exp(-((v-.26)**2)/.055)-wing*cosEase((k-.45)/.40)*Math.sin(Math.PI*(.18+.68*v))+.029*k**8];}
+  for(const [l,r,c,n] of [[-1,-.66,leather,4],[-.66,.66,cover,8],[.66,1,leather,4]])surface('cabin',n,14,(u,v)=>face(mixF(l,r,u),v),[0,0,-1],c);
+  const rearPoint=(t,v)=>{let q=face(t,v);q[2]=z+.177+tilt*v+.020*(1-t*t);return q;};
+  const bK=[-1,-.915,-.83,-.745,-.66,-.495,-.33,-.165,0,.165,.33,.495,.66,.745,.83,.915,1],atK=u=>bK[Math.round(16*u)];
+  surface('cabin',16,14,(u,v)=>rearPoint(atK(u),v),[0,0,1],leather);
+  for(const t of [-1,1])surface('cabin',14,2,(v,k)=>Vmix(face(t,v),rearPoint(t,v),k),[t,0,0],leather);
+  for(const v of [0,1])surface('cabin',16,2,(u,k)=>{const t=atK(u),q=Vmix(face(t,v),rearPoint(t,v),k);q[1]+=(v?1:-1)*.008*Math.sin(k*Math.PI);return q;},[0,v?1:-1,0],leather);
+  const inset=(ts,vs,dir,ww,c)=>{let pts=ts.map((t,i)=>{let q=face(t,vs[i]);q[2]-=.0034;return q;});sew(pts,dir,ww,c);};
+  for(const s of [-1,1])inset(Array(6).fill(s*.655),[.065,.23,.43,.63,.80,.94],[1,0,0],.0065,thread);
+  if(pattern==='pleat'||pattern==='channel')for(const t of [-.40,0,.40])inset(Array(6).fill(t),[.13,.27,.43,.59,.74,.88],[1,0,0],.005,leather);
+  else if(pattern==='quilt'){
+   // Rolled diamond quilting: two clipped diagonal stitch families filling the insert.
+   for(const slope of [-.53,.53])for(let off=-.21;off<1.36;off+=.204){
+    const ends=[(.135-off)/slope,(.892-off)/slope].sort((a,b)=>a-b),l=Math.max(-.60,ends[0]),r=Math.min(.60,ends[1]);
+    if(r-l<.008)continue;const ts=Array.from({length:8},(_,i)=>mixF(l,r,i/7));
+    inset(ts,ts.map(t=>off+t*slope),[0,1,0],.0038,thread);
+   }
+  }else for(let j=0;j<3;j++){const y=.22+j*.229,q=pattern==='sweep'?.055:.085;
+   inset([-.58,-.3,0,.3,.58],[y+q,y+.5*q,y,y+.5*q,y+q],[0,1,0],.0048,thread);
+  }
+  if(!rs&&!sportSeat){const yy=.44;let pocket=[-.70,-.40,0,.40,.70].map(t=>{const q=rearPoint(t,yy-.045*(1-t*t));q[2]+=.004;return q;});sew(pocket,[0,1,0],.013,thread);}
+  return {y:h+.009+height,z:z+.106+tilt,upper:(t,rear)=>rear?rearPoint(t,1):face(t,1)};
+ }
+ function restraint(x,z,base,cap,w,integral){
+  const ht=Math.min(integral?.176:.143,Math.max(.060,cap-base.y-.013)),bottom=cap-ht,
+   cz=base.z-.029;
+  if(!integral)for(const ss of [-1,1]){
+   const xx=x+ss*w*.42;box('cabin',xx,base.y+.004,base.z+.023,.041,.013,.034,0x353a3c);
+   tube('cabin',[[xx,base.y,base.z+.023],[xx,bottom+.006,cz+.007]],.008,0xa2a5a2);
+  }else {
+   // Integrated competition shell with two genuine open harness slots. Both apertures
+   // have front/back lips and four internal returns, not dark decals on a solid bulkhead.
+   const levels=[0,.16,.24,.51,.70,.78,1],count=levels.length-1;
+   const shellPt=(col,row,back)=>{const v=levels[row],mid=Math.sin(Math.PI*clip01((v-.16)/.62)),xLine=[-1,-.73-.073*mid,-.28+.071*mid,.28-.071*mid,.73+.073*mid,1],
+     t=xLine[col],low=base.upper(t*.972,back),high=[x+t*w*.856,bottom+.015,cz+.003+.011*t*t+(back?.050:0)];
+    low[1]-=.013;return Vmix(low,high,v);};
+   function panel(c0,r0,c1,r1,col){const a=shellPt(c0,r0,false),b=shellPt(c1,r1,false),c=shellPt(c1,r1,true),d=shellPt(c0,r0,true);quad('cabin',a,b,c,d,col);}
+   for(let k=0;k<count;k++)for(let h=0;h<5;h++){
+    if(k>=1&&k<=4&&(h===1||h===3))continue;
+    for(const rear of [false,true])quad('cabin',shellPt(h,k,rear),shellPt(h+1,k,rear),shellPt(h+1,k+1,rear),shellPt(h,k+1,rear),rear?0x373c3e:leather);
+   }
+   for(let k=0;k<count;k++){panel(0,k,0,k+1,leather);panel(5,k,5,k+1,leather);
+    if(k>=1&&k<=4)for(const e of [1,2,3,4])panel(e,k,e,k+1,0x676c69);}
+   for(const c of [1,3]){panel(c,1,c+1,1,0x52595b);panel(c,5,c+1,5,0x676c69);}
+  }
+  contourRing(x,bottom,cz,w,.066,[[0,.78,.72],[ht*.22,.96,.97],[ht*.58,1,1,-.007],[ht*.85,.92,.88,-.005],[ht,.72,.70]],insert);
+  return cap;
+ }
+ function baseHardware(x,z,half,h){
+  const mountTop=h-.089,run=.406;
+  for(const side of [-1,1]){
+   const xx=x+side*half*.70;
+   for(const v of [-1,1]){const zz=z-.041+v*.155,lo=floorAt(zz);
+    box('cabin',xx,(lo+mountTop)*.5,zz,.043,mountTop-lo,.060,0x373c3f);}
+   box('cabin',xx,floorAt(z)+.018,z-.040,.054,.026,run,0x5f6668);
+   box('cabin',xx,mountTop-.007,z-.053,.038,.028,run-.044,0x41474a);
+  }
+  // A real stalk rises beside the inner edge: covered casing and red release key.
+  const inn=x-Math.sign(x)*(half+.011);
+  tube('cabin',[[inn,h-.075,z+.026],[inn,h+.042,z+.015]],.010,0x393b3c);
+  box('cabin',inn,h+.066,z+.015,.034,.060,.048,0x34383a,-.12);
+  box('cabin',inn,h+.096,z+.012,.026,.009,.033,0x9c493f,-.12);
+ }
+ const frontHalf=sportSeat?.279:suvSeat?.277:.270;
+ for(const side of [-1,1]){
+  const x=side*seatX,h=seatTop,half=frontHalf,integral=layout==='spider'||id===1||id===12,
+   maxCap=Math.min(eyeY+.085,topLine(zSeat+.259)-.047),base=backPad(x,zSeat,half-.008,h,maxCap-h-(integral?.289:.233),false);
+  baseHardware(x,zSeat,half,h);padTop(x,zSeat,half,.53,h,false,insert);
+  const cap=restraint(x,zSeat,base,maxCap,integral?.146:.143,integral);
+  seatData.push({row:0,x,z:zSeat,contact:h,cap,half,back:base.z});
+ }
+ const hasBack=layout==='split'||layout==='patrol'||layout==='2+2';
+ if(hasBack){
+  const paired=layout==='2+2',zr=Math.min(d-.318,zSeat+(paired?.79:.975)),
+   cap=Math.min(eyeY+.066,topLine(zr+.271)-.055),h=Math.min(seatTop+(paired?-.047:.022),cap-.414),
+   half=Math.min(.731,baseW(zr)-.082,Math.abs(zr-AX)<rz+.24?.676:.748),rearX=paired?.373:.415,
+   bh=Math.min(.431,cap-h-.147),up=layout==='patrol'?0x48515b:insert;
+  if(paired)for(const side of [-1,1]){
+   const x=side*rearX,wide=Math.min(.262,half-rearX);
+   padTop(x,zr,wide,.423,h,true,up);const base=backPad(x,zr,wide-.008,h,bh,true,up);
+   restraint(x,zr,base,cap,.119,false);seatData.push({row:1,x,z:zr,contact:h,cap,half:wide,back:base.z});
+  }else{
+   padTop(0,zr,half,.472,h,true,up);
+   // Asymmetric 60:40 folding backrest, not two freestanding chairs.
+   let splitX=half*.20;
+   for(const [lo,hi] of [[-half,splitX-.004],[splitX+.004,half]])backPad((lo+hi)*.5,zr,(hi-lo)*.5,h,bh,true,up,true);
+   const base={y:h+.009+bh,z:zr+.189};
+   for(const x of [-rearX,0,rearX]){
+    const c=cap-(x===0?.034:0);restraint(x,zr,base,c,x===0?.100:.123,false);
+    seatData.push({row:1,x,z:zr,contact:h,cap:c,half:x===0?.171:.221,back:base.z});
+   }
+  }
+  // Back bench is supported by the stamped body pan down to the carpet.
+  const rows=paired?[-rearX,rearX]:[0];for(const x of rows){
+    const lo=floorAt(zr)-.003,hi=h-.088;
+    box('cabin',x,(hi+lo)*.5,zr-.050,paired?.435:half*1.86,hi-lo,.31,0x373a3d);
+  }
+ }else if(van){
+  // Cargo van: partition with a clear rear-view aperture and ribbed, tie-down deck.
+  const zb=zSeat+.402,lo=floorAt(zb),hi=topLine(zb)-.059,sw=Math.min(.773,topWidth(zb)-.041),ap=lo+(hi-lo)*.62;
+  box('cabin',0,(lo+ap)*.5,zb,sw*2,ap-lo,.030,0x556062);
+  box('cabin',0,hi-.041,zb,sw*2,.082,.033,0x657071);
+  for(const s of [-1,1])box('cabin',s*(sw-.088),(ap+hi-.08)*.5,zb,.176,hi-ap-.08,.031,0x566263);
+  const zf=d-.142;
+  for(let i=-3;i<=3;i++)box('cabin',i*.17,floorY+.015,(zb+zf)*.5,.030,.020,zf-zb,0x636968);
+ }else if(layout==='spider'){
+  const s0=zSeat+.36,s1=Math.min(d-.11,s0+.68),v=seatTop+.12;
+  surface('cabin',10,4,(u,t)=>[(u*2-1)*.639,v+.018*Math.sin(t*Math.PI),mixF(s0,s1,t)],[0,1,0],0x3d4146);
+  box('cabin',0,(floorY+v)*.5,s0,1.278,v-floorY,.025,0x383c41);
+ }
+ root.userData.fleetSeating={layout,pattern,seats:seatData,colors:[leather,insert,thread],floor:floorY};
+ // Driver station: one low, supported fascia for each body, with profile-specific
+ // architecture rather than identical floating dials. Values below are coachwork-local.
+ const track=[1,7,9,12,17,19].includes(id),utility=['suv','pickup','van'].includes(p.kind),
+     energy=id===11,classic=[2,4,5,15].includes(id),command=[6,10,14,16,18].includes(id),
+     dashboardFamily=energy?'electric':track?'competition':utility?(classic?'utility-retro':'utility-command'):classic?'retro':command?'performance':'touring';
+ const cabinTheme=[
+  [0x27262b,0x50403a,0xb28c72,3],[0x18222b,0x304556,0x77badc,3],[0x33352c,0x535440,0xbab9a0,4],
+  [0x293539,0x4c5b5d,0x8eccc0,3],[0x28252b,0x493b41,0xc6af8e,3],[0x29332d,0x49564a,0xa9b7a0,4],
+  [0x232c36,0x40526a,0x7c9fb7,4],[0x232628,0x3b4142,0xdec086,2],[0x243039,0x52616b,0xa4bac7,3],
+  [0x202833,0x384754,0x86acdb,3],[0x2d332d,0x4d5044,0xc3a779,4],[0x222c34,0x485d62,0x73e7c6,2],
+  [0x29232b,0x503a4d,0xbb94b8,3],[0x323838,0x575f58,0x9daea4,4],[0x282831,0x504248,0xbb9985,3],
+  [0x383329,0x625844,0xc4b37d,2],[0x2c2d28,0x53493b,0xd5a56b,4],[0x262d27,0x4c5740,0xc6d67e,2],
+  [0x303431,0x505b50,0xc5bda6,4],[0x28252f,0x484156,0xb99ad5,3],[0x293239,0x535958,0xa7c4c7,3]
+ ][id];
+ const [upperTrim,lowerTrim,edgeTrim,spokes]=cabinTheme,ink=0x161c20;
+ // An upright driver on a tall rig needs the rim slightly farther away,
+ // otherwise even a physically standard 336 mm wheel fills the viewport.
+ const wheelMountZ=utility?Math.max(a+.311,Math.min(steerZ,zSeat-.630)):steerZ;
+ steerP.z=wheelMountZ;
+ const elevatedCockpit=utility||[3,12,15,20].includes(id);
+ const dashTop=elevatedCockpit?eyeY-.136:Math.min(eyeY-.108,crown(dashZ,0)+(track?-.023:.046));
+ const deckFront=a+.015,deckBack=Math.min(a+.365,wheelMountZ-.097);
+ const dashHalf=clamp(baseW(a)-.019,.67,.87),dashLow=Math.max(sill+.195,dashTop-(utility?.37:.295));
+ const dashPanelY=dashTop-(utility?.158:.138),dashPanelZ=deckBack+.022;
+ const clamp01=v=>Math.max(0,Math.min(1,v));
+ // A bowed polyurethane crash pad, joined to a lower backing, viewed from
+ // either the open door or through the windshield. The crash pad never rises
+ // above the driver's line of sight and its ends taper inside the door cards.
+ const fasciaPoint=(u,t)=>{
+  const X=u*2-1,w0=Math.abs(X),z=mixF(deckFront,deckBack,t)+.021*(1-w0*w0)*Math.sin(t*Math.PI);
+  const x=X*dashHalf*(.996-.045*t*t),vertical=dashTop-.051*w0**2+(utility?.028:.041)*Math.sin(t*Math.PI)-.045*(1-t)**2;
+  const wsT=clamp01((z-a)/(rf-a)),edge=clamp(x/Math.max(.35,mixF(baseW(a),rw,wsT)),-1,1);
+  const glassHeight=mixF(crown(a,baseW(a)*edge)+.016,topLine(rf)+.036*(1-edge*edge),wsT)-.023;
+  return [x,Math.min(vertical,glassHeight),z];
+ };
+ surface('cabin',24,7,fasciaPoint,[0,1,0],upperTrim);
+ if(id===12)surface('cabin',24,9,(u,t)=>{
+  const f=u*2-1,inner=fasciaPoint(u,0),noseZ=a-.065,noseX=f*baseW(a)*.996,
+   noseY=crown(noseZ,noseX)-.013;
+  return [mixF(noseX,inner[0],t),mixF(noseY,inner[1]-.001,t),mixF(noseZ,inner[2],t)];
+ },[0,1,0],upperTrim);
+
+ surface('cabin',24,4,(s,t)=>{
+  const q=fasciaPoint(s,1),bend=Math.sin(t*Math.PI)*.036,n=Math.abs(2*s-1);
+  return [q[0]*(1-.048*t),mixF(q[1],dashLow+.065*n*n,t),q[2]+bend-.025*t*t];
+ },[0,0,1],lowerTrim);
+ surface('cabin',24,3,(s,t)=>{
+  const q=fasciaPoint(s,0),n=Math.abs(2*s-1);
+  return [q[0]*(1-.045*t),mixF(q[1],dashLow+.065*n*n,t),q[2]+t*.021];
+ },[0,0,-1],ink);
+ for(const s of [-1,1]){
+  surface('cabin',7,4,(u,t)=>{
+   const q=fasciaPoint(s<0?0:1,u),low=(u===1?dashLow+.065:dashLow+.056);
+   return [q[0]*(1-.048*t),mixF(q[1],low,t),q[2]+.016*t*(1-u)];
+  },[s,0,0],lowerTrim);
+ }
+ // Inboard mounting line follows the dash under each windshield pillar.
+ tube('cabin',Array.from({length:17},(_,i)=>{const q=fasciaPoint(i/16,1);q[1]-=.067;q[2]+=.029;return q;}),.006,edgeTrim);
+ // Recessed rectangular / round HVAC openings with genuinely separate vanes.
+ function vent(x,wide,z,low,round=false){
+  if(round){
+   wheel('cabin',x,low,z,.050,.027,edgeTrim);wheel('cabin',x,low,z+.016,.043,.012,ink);
+   for(let k=-2;k<=2;k++)box('cabin',x,low+k*.011,z+.024,.061-.006*Math.abs(k),.004,.007,lowerTrim);
+   return;
+  }
+  box('cabin',x,low,z,wide,.069,.044,upperTrim);
+  box('cabin',x,low,z+.022,wide-.011,.053,.006,ink);
+  for(let k=-2;k<=2;k++)box('cabin',x,low+k*.009,z+.028,wide-.021,.0032,.008,0x6d7172);
+  box('cabin',x,low-.001,z+.034,.013,.018,.011,edgeTrim);
+ }
+ for(const s of [-1,1])vent(s*dashHalf*.80,utility?.145:.126,dashPanelZ-.007,dashPanelY+.015,classic&&!utility||track&&id===1);
+ // Glove box with an integral catch; its rim follows the shallow bowed fascia.
+ const gloveX=dashHalf*.52,gloveY=dashPanelY-.103,gW=dashHalf*.42,gH=.093;
+ tube('cabin',[[gloveX-gW,gloveY+gH*.4,dashPanelZ+.013],[gloveX-gW+.012,gloveY-gH*.5,dashPanelZ+.009],
+  [gloveX+gW-.012,gloveY-gH*.5,dashPanelZ+.009],[gloveX+gW,gloveY+gH*.4,dashPanelZ+.013]],
+  .005,ink);
+ if(!track)oval('cabin',gloveX,gloveY+.026,dashPanelZ+.023,.045,.008,.010,edgeTrim);
+ // Two instruments at real scale and angle, protected by a formed hood. The
+ // exterior-facing metal and internal instrument faces are separate surfaces.
+ const clusterZ=Math.min(wheelMountZ-.054,dashPanelZ+.037);
+ const ringY=Math.min(dashTop-(elevatedCockpit?.081:.103),eyeY-.214),cx=steerP.x;
+ const needleP=[];
+ function dial(key,x,r,wind){
+  wheel('cabin',x,ringY,clusterZ,r+.009,.037,upperTrim);
+  wheel('cabin',x,ringY,clusterZ+.020,r+.002,.011,edgeTrim);
+  wheel('cabin',x,ringY,clusterZ+.027,r-.008,.004,ink);
+  const z=clusterZ+.030,tau=Math.PI*2;
+  for(let k=0;k<=12;k++){
+   const theta=(-.71+1.42*k/12)*Math.PI,c=Math.cos(theta),s=Math.sin(theta),len=k%3===0?.014:.007;
+   const col=k>=10&&wind?0xd0674d:k%3===0?0xe2e8e6:0xa1b3b5;
+   const q=(fx,fy)=>[x+fx,ringY+fy,z];
+   quad('cabin',q(s*(r-.012)-c*.0018,c*(r-.012)+s*.0018),q(s*(r-.012-len)-c*.0018,c*(r-.012-len)+s*.0018),
+    q(s*(r-.012-len)+c*.0018,c*(r-.012-len)-s*.0018),q(s*(r-.012)+c*.0018,c*(r-.012)-s*.0018),col);
+  }
+  // The needle has its own axle and is updated from v/rpm, not the HUD.
+  const np=new V(x,ringY,z+.003);needleP.push([key,np]);
+  quad(key,[x-.003,ringY-.013,z+.003],[x+.003,ringY-.013,z+.003],[x+.0013,ringY+r-.020,z+.003],[x-.0013,ringY+r-.020,z+.003],wind?0xf77051:0xf4d9b8);
+  wheel('cabin',x,ringY,z+.006,.008,.004,metalDial());
+ }
+ function metalDial(){return classic?0xbab8aa:edgeTrim;}
+ const drawDials=!energy&&id!==17&&id!==19;
+ if(drawDials){
+  const sep=track?.074:classic?.081:.077;
+  dial('dashNeedleSpeed',cx-sep,track?.062:.067,false);
+  dial('dashNeedleRev',cx+sep,classic?.066:.065,true);
+  const visor=Array.from({length:17},(_,i)=>{const s=(i/8-1);return [cx+s*.171,ringY+.052+.042*Math.sqrt(Math.max(0,1-s*s)),clusterZ+.030-.018*s*s];});
+  tube('cabin',visor,.016,upperTrim);
+ }else{
+  oval('cabin',cx,ringY+.011,clusterZ-.010,.176,.086,.039,upperTrim);
+ }
+ // Centre stack / controls. The climate rows, fan vents, armrest and selector
+ // are attached to one continuous console, not little boxes in mid-air.
+ const centerX=energy?.069:utility?.021:track?.053:0;
+ const centerY=dashPanelY+.048,centerZ=dashPanelZ+.031,displayW=energy?.272:track?.180:utility?.206:classic?.130:.192;
+ const screenY=drawDials?centerY:ringY+.071,screenX=drawDials?centerX:cx,screenZ=drawDials?centerZ+.016:clusterZ+.039;
+ const screenW=drawDials?displayW:.275,screenH=drawDials?(classic?.068:.098):.111;
+ if(drawDials){
+  const bezel=(energy?0x253b42:upperTrim);
+  box('cabin',centerX,centerY-.021,centerZ-.024,displayW+.030,screenH+.048,.065,bezel,-.025);
+ }else box('cabin',cx,screenY,screenZ-.027,screenW+.021,screenH+.021,.052,upperTrim);
+ box('cabin',screenX,screenY,screenZ,screenW+.008,screenH+.008,.006,ink);
+ const airY=centerY-.092;
+ for(const s of [-1,1])vent(centerX+s*.064,.110,centerZ+.005,airY-.005,track&&id===7);
+ const controlsY=airY-.075,controlsZ=centerZ-.007;
+ box('cabin',centerX,controlsY,controlsZ,.221,.067,.033,upperTrim);
+ for(let k=-1;k<=1;k++){
+  const x=centerX+k*.077;
+  wheel('cabin',x,controlsY,controlsZ+.024,.020,.017,edgeTrim);wheel('cabin',x,controlsY,controlsZ+.034,.015,.007,ink);
+  box('cabin',x,controlsY+.009,controlsZ+.040,.003,.008,.002,k===-1?0x7ee0e9:k===1?0xf06754:edgeTrim);
+ }
+ const tunnelLo=Math.max(sill+.071,eyeY-.865)-.008,tunnelHi=seatBase+(track?.137:utility?.186:.150);
+ const shifterZ=Math.min(zSeat-.113,steerZ+.219),tunnelStart=deckBack-.051,tunnelEnd=zSeat+.185;
+ const tunW=track?.105:utility?.123:.113;
+ const tPoint=(u,v)=>{
+  const z=mixF(tunnelStart,tunnelEnd,u),s=v*2-1,w=tunW*(.77+.20*u);
+  return [s*w,tunnelHi-.037*s*s+.062*Math.exp(-u*7)+.018*u,z];
+ };
+ surface('cabin',12,8,tPoint,[0,1,0],lowerTrim);
+ for(const s of [-1,1])surface('cabin',12,3,(u,t)=>{
+  const q=tPoint(u,s<0?0:1);return [q[0]*(1+.100*t),mixF(q[1],tunnelLo,t),q[2]];
+ },[s,0,0],upperTrim);
+ for(const u of [0,1])surface('cabin',8,3,(v,t)=>{
+  const q=tPoint(u,v);return [q[0]*(1+.100*t),mixF(q[1],tunnelLo,t),q[2]];
+ },[0,0,u===0?-1:1],upperTrim);
+ const stalkY=tPoint(clamp01((shifterZ-tunnelStart)/(tunnelEnd-tunnelStart)),.50)[1];
+ if(energy){
+  wheel('cabin',0,stalkY+.009,shifterZ,.052,.022,upperTrim,'y');wheel('cabin',0,stalkY+.025,shifterZ,.041,.015,edgeTrim,'y');
+  wheel('cabin',0,stalkY+.035,shifterZ,.027,.010,ink,'y');
+ }else{
+  oval('cabin',0,stalkY-.010,shifterZ,.079,.052,.092,ink);
+  tube('cabin',[[0,stalkY+.012,shifterZ],[0,stalkY+.075,shifterZ-.009],[.010,stalkY+.108,shifterZ+.020]],.015,edgeTrim);
+  oval('cabin',.010,stalkY+.115,shifterZ+.019,.036,.031,.035,track?edgeTrim:ink);
+  box('cabin',.01,stalkY+.140,shifterZ+.018,.024,.006,.022,edgeTrim);
+ }
+ if(!track){
+  const cupZ=mixF(shifterZ,tunnelEnd,.70),cupY=tPoint(clamp01((cupZ-tunnelStart)/(tunnelEnd-tunnelStart)),.5)[1];
+  wheel('cabin',0,cupY+.002,cupZ,.047,.012,ink,'y');
+  const cup=Array.from({length:21},(_,i)=>[Math.cos(i*Math.PI/10)*.046,cupY+.009,cupZ+Math.sin(i*Math.PI/10)*.046]);
+  tube('cabin',cup,.004,edgeTrim);
+ }else{
+  tube('cabin',[[.072,seatBase+.139,shifterZ+.154],[.072,seatBase+.197,shifterZ+.086],[.072,seatBase+.205,shifterZ+.017]],.012,edgeTrim);
+ }
+ // Driver foot box + mounted pedals, inset safely out of the tire volumes.
+ const toeZ=a+.149,baseY=Math.max(sill+.081,eyeY-.854);
+ surface('cabin',12,5,(u,t)=>{
+  const x=(u*2-1)*dashHalf*(.95-.055*t),y=mixF(dashLow+.028,baseY-.018,t),z=mixF(deckFront+.051,toeZ+.047,t);
+  return [x,y,z];
+ },[0,0,1],upperTrim);
+ const pedals=energy?[[.131,.061,.128],[-.039,.104,.088]]:classic||track?[[.126,.064,.112],[-.018,.079,.082],[-.166,.074,.087]]:[[.120,.057,.113],[-.052,.106,.076]];
+ for(const [offset,pw,ph] of pedals){
+  const x=cx+offset,yy=baseY+.11,pz=toeZ+.097;
+  tube('cabin',[[x,baseY+.26,toeZ],[x,yy+.055,toeZ+.029],[x,yy,pz]],.010,0x626c6e);
+  box('cabin',x,yy,pz+.009,pw,ph,.019,ink,-.29);
+  for(let i=-2;i<=2;i++)box('cabin',x,yy+i*.012,pz+.020-i*.0035,pw*.81,.0027,.005,edgeTrim,-.29);
+ }
+ // Correct steering wheel rotation axis comes from the angled hub; rim and
+ // spokes are continuous, not independent floating outlines.
+ steerP.y=Math.min(eyeY-.222,dashTop-.086);
+ const grip=track?.145:utility?.168:.157,steerTilt=utility?-.27:-.145;
+ const ringPoint=t=>{let x=Math.cos(t)*grip,y=Math.sin(t)*grip;if(track&&y<-.109)y=-.109+(y+.109)*.24;return [steerP.x+x,steerP.y+y,steerP.z];};
+ tube('steer',Array.from({length:41},(_,i)=>ringPoint(i*Math.PI/20)),track?.018:.021,ink);
+ tube('cabin',[[steerP.x,steerP.y,steerP.z-.010],[steerP.x,steerP.y-.046,clusterZ-.026],[steerP.x,steerP.y-.077,deckFront+.059]],.035,upperTrim);
+ const angles=spokes===2?[.06,Math.PI-.06]:spokes===4?[.34,2.80,3.48,5.94]:[.14,3.00,Math.PI*1.5];
+ for(const theta of angles){
+  const p=ringPoint(theta),nx=Math.cos(theta),ny=Math.sin(theta),width=track?.021:.027,x=steerP.x,y=steerP.y,z=steerP.z+.003;
+  quad('steer',[x+nx*.042-ny*width,y+ny*.042+nx*width,z],[p[0]-nx*.009-ny*width*.58,p[1]-ny*.009+nx*width*.58,z],
+   [p[0]-nx*.009+ny*width*.58,p[1]-ny*.009-nx*width*.58,z],[x+nx*.042+ny*width,y+ny*.042-nx*width,z],lowerTrim);
+  tube('steer',[[x+nx*.051,y+ny*.051,z-.002],[p[0]-nx*.010,p[1]-ny*.010,z-.002]],.012,upperTrim);
+ }
+ oval('steer',steerP.x,steerP.y,steerP.z+.008,.064,.047,.021,upperTrim);
+ oval('steer',steerP.x,steerP.y,steerP.z+.027,.028,.015,.005,edgeTrim);
+ if(!classic){
+  for(const s of [-1,1])for(let k=0;k<3;k++)box('steer',steerP.x+s*(.074+k*.013),steerP.y+.012,steerP.z+.016,.006,.007,.004,edgeTrim);
+ }
+ // Door hardware remains on its original detachable panel. Inward offsets
+ // are calculated from the door's own curved reference, never global cubes.
+ function doorCard(s,back=false){
+  const role=doorRole(s,back),lo=(back?frontDoorEnd:frontDoorStart)+.052,hi=(back?rearDoorEnd:frontDoorEnd)-.064;
+  if(hi-lo<.11)return;
+  const pt=(u,t,extra=0)=>{
+   const z=mixF(lo,hi,u),q=sideAt(s,z,mixF(.105,.917,t)),
+    inset=.020+.025*Math.sin(Math.PI*u)*Math.sin(Math.PI*t)+extra;
+   q[0]-=s*inset;return q;
+  };
+  surface(role,16,7,(u,v)=>pt(u,v),[-s,0,0],upperTrim);
+  surface(role,13,5,(u,v)=>pt(.038+.924*u,.22+.34*v,.012+.011*Math.sin(Math.PI*u)*Math.sin(Math.PI*v)),[-s,0,0],lowerTrim);
+  tube(role,Array.from({length:13},(_,i)=>pt(i/12,.875,.012)),.006,edgeTrim);
+  const a0=pt(.28,.63,.037),a1=pt(.51,.60,.070),a2=pt(.70,.63,.040);
+  tube(role,[a0,a1,a2],.025,upperTrim);
+  tube(role,[pt(.25,.804,.022),pt(.37,.797,.037),pt(.46,.797,.025)],.010,edgeTrim);
+  const sw=pt(.55,.66,.067);for(let k=0;k<(back?1:utility?2:3);k++)box(role,sw[0]-s*.002,sw[1]+.012,sw[2]+.016*k,.015,.008,.012,ink);
+  tube(role,[pt(.16,.190,.026),pt(.31,.145,.056),pt(.69,.145,.056),pt(.84,.182,.026)],.013,upperTrim);
+  const q=pt(.24,.30,.028),r=Math.min(.061,(hi-lo)*.12);
+  wheel(role,q[0],q[1],q[2],r+.008,.015,ink,'x');wheel(role,q[0]-s*.008,q[1],q[2],r,.010,lowerTrim,'x');
+  for(let i=-2;i<=2;i++)box(role,q[0]-s*.014,q[1]+i*.011,q[2],.002,.002,.064-.006*Math.abs(i),ink);
+ }
+ for(const s of [-1,1]){doorCard(s);if(p.doors===4)doorCard(s,true);}
+ for(const s of [-1,1]){const bp=baseW(a),yl=crown(a,bp)+.018,yh=topLine(rf);
+  tube('cabin',Array.from({length:7},(_,j)=>{const f=j/6;return [s*(mixF(bp,rw,f)-.019),mixF(yl,yh,f)-.017,mixF(a,rf,f)+.013];}),.019,lowerTrim);
+ }
+ // City art packs carried a placeholder generic screen; the functional
+ // instruments above replace it without changing any exterior equipment.
+ api.cabInstruments=true;
  // Engine bay, separate from the bonnet and from the passenger compartment.
  const ez=(z0+frontEdge)*.5,ey=Math.min(deck(ez)-.17,.58);
  oval('engine',0,ey,ez,.338,.132,.331,0x71787a);oval('engine',0,ey+.087,ez,.308,.085,.235,0x383e45);
  for(let k=0;k<4;k++){const zz=ez-.193+k*.127;tube('engine',[[.052,ey+.142,zz],[.196,ey+.131,zz],[.311,ey+.093,zz],[.379,ey+.007,zz]],.026,'chrome');}
  box('engine',-.334,ey-.003,ez+.082,.134,.148,.209,0x343b42);
  api.side=sideAt;p.decorate?.(api);
- const roles=b.finish();for(let r of ['body','hood','boot','doorL','doorR','cabin','glass','frontBumper','rearBumper','engine','steer'])b.ensure(r);
+ const roles=b.finish();const lcd=fleetCabReadout(screenX,screenY,screenZ+.0037,screenW,screenH,energy?0x83ffdf:classic?0xffc781:track?0xe5eeff:0xb4e6f0,id);b.ensure('cabin').add(lcd.m);
+ for(let r of ['body','hood','boot','doorL','doorR','cabin','glass','frontBumper','rearBumper','engine','steer'])b.ensure(r);
  // Turn the front and rear corners INTO the bodysides. Warp lamp, grille, seams
  // and body together, so authored lenses cannot float off a generic end plane.
  const smooth=t=>t*t*(3-2*t), sporty=p.kind==='super'||p.kind==='coupe';
@@ -7210,11 +8142,24 @@ function buildFleetCar(id,p,carSpec){
  // Absolute vertices become rigid-part local vertices; origin sits on the real component.
  function pivot(o,P){for(const m of o.children)m.geometry.translate(-P.x,-P.y,-P.z);o.position.copy(P);}
  for(let d of pr){const bounds=new T.Box3().setFromObject(d.p);if(!bounds.isEmpty())pivot(d.p,bounds.getCenter(new V()));}
- pivot(roles.steer,steerP);pivot(roles.engine,new V(0,ey,ez));
+ pivot(roles.steer,steerP);roles.steer.rotation.x=steerTilt;roles.steer.userData.cabinGripRadius=grip;pivot(roles.engine,new V(0,ey,ez));
+ for(const [key,np] of needleP){const m=roles[key];pivot(m,np);m.rotation.z=Math.PI*.71;m.traverse(child=>{if(child.isMesh)child.castShadow=false;});}
+ const cockpitDetails={
+   family:dashboardFamily,steerRadius:grip,steeringSpokes:spokes,pedals:pedals.length,
+   display:lcd.m,needleSpeed:roles.dashNeedleSpeed||null,needleRev:roles.dashNeedleRev||null,
+   dashTop,dashHalf,dashFront:deckFront,dashBack:deckBack,console:Object.freeze([tunnelStart,tunnelEnd,tunnelLo,tunnelHi,tunW]),
+   update(speed,rpm,red,gear){
+    const revFraction=clamp(rpm/Math.max(1,red),0,1),speedFraction=clamp(speed/(track?320:utility?200:260),0,1);
+    if(this.needleSpeed)this.needleSpeed.rotation.z=Math.PI*.71*(1-2*speedFraction);
+    if(this.needleRev)this.needleRev.rotation.z=Math.PI*.71*(1-2*revFraction);
+    lcd.update(speed,revFraction,gear);
+   }
+ };
+ 
  const glassList=[];root.traverse(m=>{if(m.isMesh&&m.userData.fleetMaterial==='glass'){m.userData.fleetGlass=true;glassList.push(m);}});
  // Own geometries were just manufactured; snapshot normally clones shared template meshes.
  // Release prior private buffer objects immediately, never rebuild the offscreen fleet.
- const old=[];root.traverse(m=>{if(m.isMesh)old.push(m.geometry);});const list=snapshot(root,m=>m.userData.fleetRole!=='steer');const keep=new Set();root.traverse(m=>{if(m.isMesh)keep.add(m.geometry);});for(const g of old)if(!keep.has(g))g.dispose();
+ const old=[];root.traverse(m=>{if(m.isMesh)old.push(m.geometry);});const list=snapshot(root,m=>m.userData.fleetRole!=='steer'&&!m.userData.fleetLive&&!m.userData.fleetRole.startsWith('dashNeedle'));const keep=new Set();root.traverse(m=>{if(m.isMesh)keep.add(m.geometry);});for(const g of old)if(!keep.has(g))g.dispose();
  const wheelsBySide={};const wheelSets=regularWheels.map(w=>{if(!wheelsBySide[w.s])return wheelsBySide[w.s]=fleetWheel(w.s,p,id);return wheelsBySide[w.s].clone(true);});
  const calipers=wheelSets.map(o=>{const c=o.children.find(m=>m.userData.fleetRole==='caliper');c.removeFromParent();c.rotation.z=Math.PI*.5;return c;});
  // The bonnet camera sits ahead of the windscreen, above actual coachwork/accessories
@@ -7224,7 +8169,7 @@ function buildFleetCar(id,p,carSpec){
  for(const m of [roles.hood,roles.body,roles.frontBumper])m.traverse(child=>{if(!child.isMesh)return;const pos=child.geometry.attributes.position;
   for(let i=0;i<pos.count;i++){localPoint.fromBufferAttribute(pos,i).applyMatrix4(child.matrixWorld);
    if(Math.abs(localPoint.x)<.22&&localPoint.z<=hoodZ+.15&&localPoint.z>=z0-.10)hoodY=Math.max(hoodY,localPoint.y+.115+.036*(hoodZ-localPoint.z));}});
- return {id,profile:p,root,roles,parts:pr,panes:glassList,pieces:list,wheelSets,calipers,hoodZ,hoodY,eye:new V(-seatX,eyeY,zSeat-.085),seatZ:zSeat,seatY:seatBase+.08,arch:{x:.956,y:ay,z:AX,rZ:rz,rY:ry}};
+ return {id,profile:p,root,roles,cockpitDetails,parts:pr,panes:glassList,pieces:list,wheelSets,calipers,hoodZ,hoodY,eye:new V(-seatX,eyeY,zSeat-.133),seatX,seatZ:zSeat,seatY,seatTop,seatBack,arch:{x:.956,y:ay,z:AX,rZ:rz,rY:ry}};
 }
 function fleetRemoveFrom(arr,entries){for(const e of entries){let i=arr.indexOf(e);if(i>=0)arr.splice(i,1);}}
 function fleetSelect(id){
@@ -7262,16 +8207,44 @@ function selectPlayerModel(){
  cockpit.scale.set(1,1,spec.heavy?.64:1);
  for(let d of dummyRigs){
   d.root.visible=playerDummyVisible(d);
-  d.root.position.set(d.side*.43,fleetActive?.seatY??.49,fleetActive?.seatZ??.19);
   d.root.scale.set(1,1,1);
   selectOccupantVisuals(d,model===21||!!fleetActive||!!spec.heavy);
-  if(spec.heavy){
-   d.root.position.set(d.side*.435,.745,spec.heavy==='bus'?-1.686:-1.552);
-   d.root.scale.set(1/spec.width,1.12/spec.height,1.12/spec.length);
+  if(fleetActive){
+   // The seat cushion carries the pelvis; fit the human to the available
+   // roof headroom (particularly the low roof of the sports cars).
+   const top=fleetActive.seatTop??fleetActive.seatY-.075,roof=fleetActive.profile.cabin[4],h=clamp((roof-.055-top)/.83,.78,1);
+   d.root.position.set(d.side*(fleetActive.seatX??.425),top+.082*h,fleetActive.seatZ);d.root.scale.y=h;
   }
+  else if(model===21){const seat=solarisInterior.seated;d.root.position.set(...(seat?.[d.side<0?0:1])??[d.side*.43,.615,.316]);}
+  else if(spec.heavy){
+   const heavyCabin=(spec.heavy==='bus'?busModel:truckModel).userData.heavyCabin,driver=heavyCabin?.driver,passenger=heavyCabin?.passenger,seat=d.side<0?driver:passenger;
+   d.root.position.set(...(seat?.pelvis??[d.side*.435,.735,spec.heavy==='bus'?-1.686:-1.552]));
+   d.root.scale.set(1/spec.width,1.12/spec.height,1.12/spec.length);
+  }else d.root.position.set(d.side*.43,.49,.19);
  }
  trailerPivot.rotation.set(0,0,0);trailerRig.visible=spec.heavy==='truck';
 }
+// Fit the driver's arms once to the actual wheel rim when changing vehicles.
+// All poses retain the existing crash rig; no expensive per-frame IK.
+function posePlayerHands(){
+ const d=dummyRigs.find(q=>q.side<0);if(!d?.driverArms)return;
+ const wheel=fleetActive?.roles.steer||(model===21?solarisSteering:spec.heavy==='bus'?busSteering:truckSteering);
+ if(!wheel)return;const radius=wheel.userData.cabinGripRadius|| (model===21?.167:.158),saved=wheel.rotation.z;wheel.rotation.z=0;
+ wheel.updateWorldMatrix(true,false);d.torso.updateWorldMatrix(true,false);
+ function place(segment,a,b,rest){const axis=b.clone().sub(a),length=axis.length();segment.position.copy(a).lerp(b,.5);segment.quaternion.setFromUnitVectors(new V(0,1,0),axis.normalize());segment.scale.y=length/max(.001,rest);}
+ for(const arm of d.driverArms){
+  const shoulder=arm.shoulder,goal=d.torso.worldToLocal(wheel.localToWorld(new V(arm.side*radius*.96,radius*.18,.023)));
+  const ray=goal.clone().sub(shoulder),distance=ray.length(),direction=ray.normalize(),reach=clamp(distance,.12,.685),palm=shoulder.clone().addScaledVector(direction,reach);
+  // Analytic two-segment arm, elbow bends down instead of floating toward the glass.
+  const upperLen=max(.29,reach*.45+.015),lowerLen=max(.30,reach*.55+.015);
+  const along=(reach*reach+upperLen*upperLen-lowerLen*lowerLen)/(2*reach),bend=Math.sqrt(max(.0004,upperLen*upperLen-along*along));
+  const pole=new V(0,-1,0);pole.addScaledVector(direction,-pole.dot(direction));if(pole.lengthSq()<.0001)pole.set(0,0,1);pole.normalize();
+  const elbow=shoulder.clone().addScaledVector(direction,along).addScaledVector(pole,bend);
+  place(arm.upper,shoulder,elbow,arm.upperLen);place(arm.lower,elbow,palm,arm.lowerLen);arm.palm.position.copy(palm);
+ }
+ wheel.rotation.z=saved;wheel.updateMatrix();
+}
+
 
 
 
@@ -7751,7 +8724,7 @@ select('maps',level);select('choices',model);select('density',density)
 
 
  best=0;try{best=Number(localStorage.getItem('razlom4-'+model))||0}catch{}
- reset();if(spec.heavy){for(let m of regularChildren)if(m!==cockpit&&!dummyRigs.some(d=>m===d.root))m.visible=false;for(let d of dummyRigs)d.root.visible=playerDummyVisible(d);busModel.visible=spec.heavy==='bus';truckModel.visible=spec.heavy==='truck';}else{applySolarisVisuals();}showBumpers();astraSetupSettle(.001)
+ reset();posePlayerHands();if(spec.heavy){for(let m of regularChildren)if(m!==cockpit&&!dummyRigs.some(d=>m===d.root))m.visible=false;for(let d of dummyRigs)d.root.visible=playerDummyVisible(d);busModel.visible=spec.heavy==='bus';truckModel.visible=spec.heavy==='truck';}else{applySolarisVisuals();}showBumpers();astraSetupSettle(.001)
 }
 cars.forEach((c,i)=>{
  let b=document.createElement('button');b.style.setProperty('--tone','#'+c.color.toString(16).padStart(6,'0'));b.innerHTML=c.name+'<span>'+c.type+'</span>';b.onclick=()=>{model=i;configure();draw()};$('choices').append(b)
@@ -9748,9 +10721,9 @@ let last=performance.now()
 let acc=0
 function loop(now){
  let dt=max(0,min(.12,(now-last)/1000));last=now;let drawCost=-1;
- let renderDue=!weakMode||now-renderStamp>=frameInterval-1;
+ let renderDue=!weakMode||now-renderStamp>=frameInterval-1||(cameraInputDirty&&now-renderStamp>=15);
  if(renderDue){frameClock=weakMode?min(.12,Math.max(dt,(now-renderStamp)/1000)):dt;renderStamp=now;}
- if(replay&&!menu){replayAdvance(dt);if(renderDue&&(replay.playing||replay.dirty)){let start=performance.now();replayPresent();draw(false);drawCost=performance.now()-start;}}
+ if(replay&&!menu){replayAdvance(dt);if(renderDue&&(replay.playing||replay.dirty||cameraInputDirty)){let start=performance.now();replayPresent();draw(false);drawCost=performance.now()-start;}}
  else if(!paused&&!menu){let tick=weakMode?1/60:1/120;acc+=dt*(slow?.25:1);if(weakMode)acc=min(acc,tick*6);while(acc>=tick){step(tick);simClock+=tick;acc-=tick;}capture();if(renderDue){let start=performance.now();draw(false);drawCost=performance.now()-start;}}
  else acc=0;
  sampleFrameMeter(now,!document.hidden&&!menu&&(replay?replay.playing:!paused),drawCost>=0);

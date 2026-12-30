@@ -50,16 +50,26 @@ check('pinch survivor cannot rotate or switch a camera; pinch in cockpit changes
  }
  return {lenses:5};
 });
-check('swipe sensitivity follows normalized viewport travel, not tablet resolution or DPR',()=>{
- config(21);
- const angles=[];
+check('camera responds immediately, uses equal axis gain and never drifts after release',()=>{
+ config(21);const angles=[],samples=[];
  for(const [w,h,d] of [[390,844,1],[780,1688,3],[1280,720,2]]){
-  dimensions(w,h,d);run("mode=3;resetCameraView();draw(false);");
-  pointer(canvas,'pointerdown',92,30,60);pointer(canvas,'pointermove',92,30+w*.20+8,60);pointer(canvas,'pointerup',92,30+w*.20+8,60);
-  angles.push(run('orbit'));
+  dimensions(w,h,d);const span=Math.min(w,h)*.20;
+  for(const mode of [0,1,2,3,4])for(const [dx,dy] of [[span,0],[-span,0],[0,span],[0,-span]]){
+   run(`mode=${mode};paused=false;resetCameraView();draw(false)`);const before=read('[orbit,orbitTilt,headYaw,headPitch]');
+   pointer(canvas,'pointerdown',92,30,Math.max(60,span+5));pointer(canvas,'pointermove',92,30+dx,Math.max(60,span+5)+dy);
+   const target=read('[orbit,orbitTilt,headYaw,headPitch]'),actual=read('[camOrbit,camTilt,camHeadYaw,camHeadPitch]');
+   assert.deepEqual(actual,target,'camera updates on the pointer event, not after a damping delay');
+   const interior=mode===2||mode===4,ij=interior?(dx?2:3):(dx?0:1),other=interior?(dx?3:2):(dx?1:0);
+   assert.ok((target[ij]-before[ij])*(dx||-dy)>0,'wrong axis direction');
+   assert.ok(Math.abs(target[other]-before[other])<1e-10,'cross-axis movement'); // vertical limits may clamp downward
+   if(dx>0&&mode===3)angles.push(target[0]);
+   pointer(canvas,'pointerup',92,30+dx,Math.max(60,span+5)+dy);
+   run('for(let i=0;i<8;i++)draw(false);');assert.deepEqual(read('[camOrbit,camTilt,camHeadYaw,camHeadPitch]'),actual,'camera drift after release');
+   samples.push([w,h,mode,dx,dy,target[ij]-before[ij]]);
+  }
  }
- assert.ok(Math.max(...angles)-Math.min(...angles)<1e-6);assert.ok(angles.every(n=>n>.65&&n<.85));
- return {degrees:angles.map(n=>+(n*180/Math.PI).toFixed(2))};
+ assert.ok(Math.max(...angles)-Math.min(...angles)<1e-6);assert.ok(angles.every(n=>Math.abs(n-.53)<1e-6));
+ return {samples:samples.length,degrees:angles.map(n=>+(n*180/Math.PI).toFixed(2)),postReleaseDrift:0};
 });
 check('cab yaw and pitch are metric angles, not distorted by each vehicle body scale',()=>{
  let maxYawErr=0,maxPitchErr=0,n=0;

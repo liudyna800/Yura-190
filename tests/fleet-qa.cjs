@@ -32,7 +32,7 @@ check('camera direct swipe drives real exterior eye position / interior gaze in 
 check('Solaris updated glass and original wheels match exact mesh fingerprints',()=>{
  config(21);const skin=geoDigest('solaris'),wheel=geoDigest('wheels[0].wheel');
  // The greenhouse is now sewn to the actual deck; wheel geometry remains unchanged.
- const hashes=['05917bc32fdd50c2acb4047f903be09c30e4583b2a9d83b27b941bb9cdffb29c','8bdc6dec48f3f00a193f64f3a3877d6cc58bb9904375f9ec220f1f4cffea6f08']; if(!baseline){assert.equal(skin.hash,hashes[0]);assert.equal(wheel.hash,hashes[1]);}return {skin,wheel};
+ const hashes=['860673fad40302a9c767f0bd605c8aeaaba7bff4f7dce1ace40b405158c8c3f4','8bdc6dec48f3f00a193f64f3a3877d6cc58bb9904375f9ec220f1f4cffea6f08']; if(!baseline){assert.equal(skin.hash,hashes[0]);assert.equal(wheel.hash,hashes[1]);}return {skin,wheel};
 });
 if(!baseline)check('camera optional X and Y inversion are independent and change the rendered direction',()=>{
  const answers=[];for(const [invertX,invertY] of [[true,false],[false,true],[true,true]]){

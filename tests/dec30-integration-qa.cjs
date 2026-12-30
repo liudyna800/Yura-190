@@ -92,12 +92,15 @@ function raf(count,ms=1000/60){
 function prepare(map,car=21){
  run(`if(replay)stopReplay();if(routeNav.open)routeClose();serviceSet(false);setWeather(0);level=${map};model=${car};urban=level===0;race=level===1;density=1;configure();garage(false);clearInput()`);
 }
-check('all car-map combinations: Eco+ and HD; accelerate, steer, brake, render',()=>{
+// Optional map shards retain identical per-car driving and render assertions.
+const matrixStart=Number(process.env.QA_MAP_START||0),matrixEnd=Number(process.env.QA_MAP_END||100000);
+if(!Number.isInteger(matrixStart)||!Number.isInteger(matrixEnd)||matrixStart<0||matrixEnd<=matrixStart)throw Error('invalid matrix shard');
+if(process.env.QA_SKIP_MATRIX!=='1')check('all car-map combinations: Eco+ and HD; accelerate, steer, brake, render',()=>{
  const r=read(`(()=>{
   const initial=[tracks.length,cars.length], bad=[],driven={weak:0,hd:0},stationary=[],frames=R.frames||0;
   for(const q of ['weak','hd']){
    setPerformance(q,false,false);
-   for(let l=0;l<tracks.length;l++)for(let m=0;m<cars.length;m++){
+   for(let l=${matrixStart};l<Math.min(tracks.length,${matrixEnd});l++)for(let m=0;m<cars.length;m++){
     level=l;model=m;urban=l===0;race=l===1;density=1;configure();garage(false);
     const sx=x,sz=z,t=q==='weak'?1/60:1/120,count=Math.round(2/t);
     for(let i=0;i<count;i++){
@@ -118,7 +121,7 @@ check('all car-map combinations: Eco+ and HD; accelerate, steer, brake, render',
   return {initial,driven,bad,stationary,frames:(R.frames||0)-frames};
  })()`);
  assert.equal(r.initial[0]>=15,true);assert.equal(r.initial[1]>=24,true);
- assert.equal(r.driven.weak,r.initial[0]*r.initial[1]);assert.equal(r.driven.hd,r.driven.weak);
+ assert.equal(r.driven.weak,(Math.min(r.initial[0],matrixEnd)-matrixStart)*r.initial[1]);assert.equal(r.driven.hd,r.driven.weak);
  assert.deepEqual(r.bad,[]);
  assert.ok(r.stationary.length===0,JSON.stringify(r.stationary));
  assert.ok(r.frames>=r.driven.weak+r.driven.hd);return r;
