@@ -79,7 +79,7 @@ function click(id){assert.ok(get(id),'missing '+id);get(id).click();}
 
 
 
-check('lazy map and stable prior track indexes',()=>{assert.equal(run('quarryBuilt'),false);assert.equal(run('quarryRoot.children.length'),0);assert.equal(run('tracks.length'),15);assert.equal(run('tracks[13][0]'),'Северный перевал');assert.equal(run('cars.length'),24);});
+check('lazy map and stable prior track indexes',()=>{assert.equal(run('quarryBuilt'),false);assert.equal(run('quarryRoot.children.length'),0);assert.equal(run('tracks.length'),16);assert.equal(run('tracks[13][0]'),'Северный перевал');assert.equal(run('cars.length'),24);});
 check('indexed terrain, real wheel contact, open service and complete marked loop',()=>{
 const r=read(`(()=>{level=14;urban=race=false;model=21;configure();garage(false);paused=false;reset();draw();quarryRoot.updateMatrixWorld(true);
 const ray=new T.Raycaster(),dn=new V(0,-1,0),from=new V(),path=quarryRoutePoints(),terrain=quarryTerrainMeshes,sp=quarryServicePoint();
