@@ -429,13 +429,13 @@ body.replaying .drive-pad,body.replaying .drive-cluster,body.replaying .drive-ac
 </div>
 
 <section id="panel" hidden aria-label="Гараж">
- <div class="garageHeading"><div><strong>Гараж</strong><small>Разлом 18 · Новый гараж</small></div><button id="close" type="button" aria-label="Закрыть меню">×</button></div>
- <article id="tabs" aria-label="Раздел меню"><button id="carsTab" type="button">Машины</button><button id="mapsTab" type="button">Карты</button><button id="settingsTab" type="button">Настройки</button><button id="missionsTab" type="button">Карьера</button></article>
+ <div class="garageHeading"><div><strong>Гараж</strong><small>Разлом 18 · М-190</small></div><button id="close" type="button" aria-label="Закрыть меню">×</button></div>
+ <article id="tabs" aria-label="Раздел меню"><button id="carsTab" type="button">Машины</button><button id="mapsTab" type="button">Трасса</button><button id="settingsTab" type="button">Настройки</button><button id="missionsTab" type="button">Карьера</button></article>
  <div id="menuScroll">
   <div id="selectionDetails"><h2 id="selected"></h2><div id="stats"></div><div id="garageInspect" aria-label="Осмотр машины в гараже"><button id="inspectLeft" type="button" aria-label="Осмотреть слева">←</button><button id="inspectHome" type="button" title="Сбросить вид. Свайп по машине или щипок для осмотра">Осмотр 360°</button><button id="inspectRight" type="button" aria-label="Осмотреть справа">→</button></div></div>
   <article id="choices" aria-label="Выбор машины"></article>
   <article id="pages"><button id="prev" type="button" aria-label="Предыдущая страница">‹</button><label id="page"></label><button id="next" type="button" aria-label="Следующая страница">›</button></article>
-  <article id="maps" aria-label="Выбор карты"></article>
+  <article id="maps" aria-label="Доступная трасса"></article>
 
 <div id="missionPane" hidden aria-label="Карьера">
  <div id="missionSummary">Карьера · 0 очков</div>
@@ -474,7 +474,7 @@ body.replaying .drive-pad,body.replaying .drive-cluster,body.replaying .drive-ac
    <div class="settingsGroup"><h3>Звук</h3><label class="selectRow" for="audioVolume">Громкость игры <output id="audioVolumeValue">72%</output></label><input id="audioVolume" type="range" min="0" max="100" step="2" value="72" aria-label="Громкость игры" style="width:100%;min-height:44px;accent-color:var(--ui-accent,#eaa36f);touch-action:none"></div>
    <div class="settingsGroup" id="serviceSettings"><h3>Топливо и обслуживание</h3>
  <button id="serviceToggle" type="button" aria-pressed="false">Расход: выкл.</button>
- <p class="tune-hint">Отдельный остаток для каждой машины. У «Иона» есть заряд и рекуперация. Отметки сервиса есть в городе, на М06, перевале и в карьере. На площадке остановитесь и откройте «Детали». С включённым расходом карьерные заезды идут вне зачёта.</p></div>
+ <p class="tune-hint">Отдельный остаток для каждой машины. У «Иона» есть заряд и рекуперация. Если топливо закончилось, в разделе «Детали» доступна техпомощь. С включённым расходом карьерные заезды идут вне зачёта.</p></div>
    <div class="settingsGroup"><h3>Манекены</h3><article id="dummyMenu"><button id="dummyYes">Включены</button><button id="dummyNo">Выключены</button></article></div>
   </div>
  </div>
@@ -942,7 +942,7 @@ function trafficEnabled(map,i){
 function syncTrafficRoots(){
  const infinite=level===15;
  for(let [map,list,parent] of [[0,fleet,town],[infinite?15:9,highwayTraffic,infinite?endlessRoot:highway],[11,ukFleet,ukCity],[12,eastFleet,eastCity]]){
-  for(let [i,o] of list.entries()){const active=trafficEnabled(map,i);
+  for(let [i,o] of list.entries()){const active=(!infinite||map===15)&&trafficEnabled(map,i);
    if(active){npcInstall(o,i,map===15?9:map);if(o.p.parent!==parent)parent.add(o.p);}
    else{if(o.p.parent===parent||(list===highwayTraffic&&o.p.parent))o.p.removeFromParent();o.p.visible=false;}
   }
@@ -1690,7 +1690,14 @@ function hud(){
 
 walls.push({x:-92,z:3.5,w:8,d:66,h:3.6,race:true})
 for(let s of [-1,1])walls.push({x:-72+s*8,z:62,w:.45,d:.45,h:5.6,race:true})
-let level=3
+// IDs remain stable for geometry, replay and saved vehicle records. Only this
+// allow-list is a game-facing selection catalog; old IDs are not playable.
+const publicTrackIds=Object.freeze([15]);
+let level=publicTrackIds[0];
+function selectPublicTrack(id){
+ if(!publicTrackIds.includes(id))return false;
+ level=id;urban=false;race=false;return true;
+}
 const tracks=[
  ['Город','Светофоры и трафик'],['Кольцо','Гонка на 6,2 км'],['Полигон','Прыжки и стены'],
  ['Переворот','Разгонись прямо на жёлтый трамплин'],['Ледник','Скользкое озеро и слалом'],['Док № 7','Лабиринт грузовых контейнеров'],['Каскад','Высокие трамплины'],['Дробилка','Бетонные блоки и узкие ворота'],['Дрифт-парк','Восьмёрка между островками'],['М06 · Ужгород — Киев','3 км загородной трассы, лес, поля и встречные машины'],['Аэродром','Взлётная полоса, слалом, краш-тесты и ангары'],['Украинский город','Кварталы в стиле Бучи и Киева, автобусы, остановки, трасса и трафик'],['Восточная Европа','6 чанков · 600 × 400 м · польские, белорусские и украинские панельные кварталы'],['Северный перевал','2,5 км извилистой трассы · подъёмы, лес, отбойники и горные привалы'],['Медный карьер','Замкнутое гравийное ралли · карьерные уступы, серпантины и сервисный парк'],['Бесконечная трасса','М-190 · бесконечная загородная дорога, меняющиеся пейзажи и трафик']
@@ -3887,6 +3894,7 @@ function endlessRebase(){
  // A fractured chassis follows a member of flying; do not translate it twice.
  if(splitFocus)move(splitFocus.p);
  endlessTrafficRebase(shift);
+ if(mission&&mission.def.map===15){mission.startZ-=shift;for(const p of mission.def.points)p[1]-=shift;if(missionMarker)move(missionMarker.root);}
  endlessReplayRebase(shift);
  endlessUpdate(x,z,null);
  return shift;
@@ -4039,18 +4047,34 @@ function chassisRackLock(s){
 function chassisSteeringAngle(s,speed,grip,command){
  const L=chassisWheelbase(s),lock=chassisRackLock(s),p=clamp(abs(command),0,1);
  if(!p)return 0;
- // Steering assistance allocates a curvature budget, not extra tyre force or yaw.
- // The equivalent full-lock axle angle remains bounded by both rack travel and
- // a cautious manoeuvre envelope. Actual forces still come from the two tyres.
- const fast=clamp((speed-14)/16,0,1),high=fast*fast*(3-2*fast);
- const budget=(s.heavy?4.45-.20*high:7.58-.18*high)*clamp(Math.sqrt(grip),.54,1.1);
- const cap=min(lock,Math.atan(L*budget/max(.01,speed*speed)));
- // Linear multiplication by cap used to shrink an ordinary thumb movement as
- // much as a held full-lock command. Give mid-travel more usable curvature;
- // keep the centre precise, the endpoints untouched, and a monotone response.
- const near=clamp(p/.24,0,1),blend=near*near*(3-2*near);
- const gain=(1-cap/lock)*(.85-.44*high)*blend;
- return sign(command)*cap*(p+gain*p*(1-p));
+ // Parking: soften the first part of the rack, keeping full lock at its end.
+ // Highway: allocate the first part of the gesture a useful share of lateral
+ // acceleration, instead of scaling down the entire thumb movement twice.
+ const fast=clamp((speed-7)/18,0,1),b=fast*fast*(3-2*fast);
+ const parking=p*(.50+.50*p),highway=p*(3-3*p+p*p);
+ const progress=mix(parking,highway,b);
+ // Lateral demand falls on poor surfaces and is more conservative for trucks.
+ // Tire forces remain subject to the existing friction circle, weight transfer,
+ // wear and braking. The small linear understeer allowance compensates the
+ // tire slip difference, rather than injecting yaw or lateral velocity.
+ const cruise=clamp((speed-17)/12,0,1),c=cruise*cruise*(3-2*cruise);
+ const budget=(s.heavy?mix(4.35,3.9,c):mix(7.45,6.65,c))*clamp(Math.sqrt(grip),.54,1.1);
+ const ay=budget*progress;
+ const slipAllowance=(s.heavy?.00022:.00022)*b*clamp(grip,.25,1.1);
+ const kinematic=Math.atan(L*ay/max(.01,speed*speed));
+ // Partial low-speed steering must never hit full lock just because v is tiny.
+ const angle=min(lock*progress,kinematic+ay*slipAllowance);
+ return sign(command)*angle;
+}
+function chassisRackStep(s,current,target,speed,dt,rack){
+ // Steering input changes the physical rack, not the car heading. Parking
+ // movements rise gradually; tiny highway corrections still respond promptly.
+ const h=clamp((speed-3)/15,0,1),b=h*h*(3-2*h);
+ const centering=abs(target)<abs(current)&&target*current>=0;
+ const base=s.heavy?(centering?1.95:1.45):(centering?2.45:1.8);
+ const rate=mix(base,s.heavy?1.9:2.5,b)*rack;
+ const response=mix(centering?11:8.5,17.5,b)*clamp(rack,.55,1.5);
+ return current+clamp((target-current)*(1-Math.exp(-dt*response)),-rate*dt,rate*dt);
 }
 function patchSlipAngle(lateral,rolling){return Math.atan2(-lateral,Math.sqrt(rolling*rolling+7.29));}
 function relaxPatch(previous,target,rolling,s,dt,front){
@@ -4134,8 +4158,7 @@ function step(t){
  let {turn,brake,hand}=command,vel=abs(v)
  const targetSteer=chassisSteeringAngle(spec,hypot(v,u),roadGrip()*tuneTyreFactor(),tuneSteerInput(turn));
  // Steering rack has finite angular velocity and self-centering, not an instant rotation.
- const steerRate=(abs(targetSteer)>abs(steer)?(spec.heavy?1.9:3.0):(spec.heavy?2.5:3.5))*tuneRack();
- steer+=clamp((targetSteer-steer)*(1-Math.exp(-t*19)),-steerRate*t,steerRate*t);
+ steer=chassisRackStep(spec,steer,targetSteer,hypot(v,u),t,tuneRack());
  updatePowertrain(t,v,gas,brake,hand)
  let accel=0
  if(!air){
@@ -4929,7 +4952,7 @@ part(0,1.018,1.65,1.65,.05,.97,black,pickup)
 function buttons(id,names,cb){
  names.forEach((name,i)=>{let b=document.createElement('button');b.textContent=name;b.onclick=()=>{cb(i);configure();draw()};$(id).append(b)})
 }
-buttons('maps',tracks.map(p=>p[0]),i=>{level=i;urban=i===0;race=i===1})
+buttons('maps',publicTrackIds.map(id=>tracks[id][0]),i=>selectPublicTrack(publicTrackIds[i]))
 buttons('density',['Без трафика','4 авто','Средний','Плотный'],i=>density=i)
 function select(id,n){Array.from($(id).children).forEach((el,i)=>el.classList.toggle('sel',i===n))}
 let tab=1,pageNo=0
@@ -9188,7 +9211,7 @@ if(level===13)buildPassMap();else if(level===14)buildQuarryMap();
 $('timing').hidden=!race&&!urban&&level!==9&&level!==11&&level!==12&&level!==13&&level!==14&&level!==15;$('map').style.display=race||urban||level===9||level===11||level===12||level===13||level===14||level===15?'block':'none'
 $('density').style.display=urban||level===9||level===11||level===12||level===15?'flex':'none'
 $('city').textContent=tracks[level][0].toUpperCase();routeRefresh(true)
-select('maps',level);select('choices',model);select('density',density)
+select('maps',publicTrackIds.indexOf(level));select('choices',model);select('density',density)
  paintMenu()
 
 
@@ -10649,46 +10672,13 @@ $('pedToggle').onclick=()=>{streetPedEnabled=!streetPedEnabled;try{localStorage.
 
 
 // ===== Local career: timed sequential checkpoints, deliveries and precision stop =====
-const missionStorageKey='razlom-career-v1';
+const missionStorageKey='razlom-career-m190-v1';
+function m190Gates(stations){return stations.map(([z,opt])=>[endlessStripX(z,endlessLaneWidth/2),z,2.15,opt||{}]);}
 const missionDefs=[
- {id:'air-slalom',name:'Слалом на аэродроме',map:10,type:'time',desc:'Последовательно пройди 7 ворот на взлётной полосе. Не срезай маршрут.',gold:25,silver:38,bronze:60,limit:90,maxDamage:22,points:[[0,80,4],[-10,54,4],[10,28,4],[-10,2,4],[10,-24,4],[-10,-50,4],[0,-83,5]]},
- {id:'air-stop',name:'Экзамен торможения',map:10,type:'stop',desc:'Разгон до 75 км/ч у вторых ворот, затем остановка в последней зоне на 0,8 с.',gold:22,silver:35,bronze:55,limit:90,maxDamage:12,points:[[0,55,5],[0,-25,6,{minSpeed:75}],[0,-99,14,{stop:true}]]},
- {id:'highway-courier',name:'Срочная доставка',map:9,type:'delivery',desc:'Довези груз по М06 до финишной зоны. До 110 км/ч, без серьёзных ударов; превышение добавляет штраф.',gold:110,silver:145,bronze:190,limit:260,maxDamage:10,speedLimit:110,points:[[3.4,-100,6],[3.4,-550,6],[3.4,-1050,6],[3.4,-1550,6],[3.4,-2050,6],[3.4,-2550,6],[3.4,-2850,6]]},
- {id:'highway-run',name:'Шоссейный марафон',map:9,type:'time',desc:'Пройди 7 контрольных точек на М06, береги машину и следи за трафиком.',gold:77,silver:100,bronze:145,limit:220,maxDamage:30,points:[[3.4,-100,6],[3.4,-500,6],[3.4,-900,6],[3.4,-1300,6],[3.4,-1700,6],[3.4,-2150,6],[3.4,-2700,6]]},
- {id:'city-courier',name:'Городской курьер',map:11,type:'delivery',desc:'Маршрут через украинский город с трафиком. Соблюдай 60 км/ч, избегай аварий. Превышение добавляет штраф.',gold:92,silver:125,bronze:175,limit:240,maxDamage:9,speedLimit:60,points:[[3.5,300,6],[3.5,100,6],[3.5,-100,6],[3.5,-300,6],[3.5,-500,6],[3.5,-700,6],[3.5,-950,6]]}
+ {id:'m190-touring',name:'Первые километры',map:15,type:'time',desc:'Следуй по своей полосе через пять ворот М-190.',gold:50,silver:65,bronze:90,limit:130,maxDamage:20,points:m190Gates([[-75],[-245],[-445],[-700],[-965]])},
+ {id:'m190-steady',name:'Ровный ход',map:15,type:'delivery',desc:'Держи 55–80 км/ч у жёлтых ворот. Не разбей груз.',gold:67,silver:85,bronze:105,limit:145,maxDamage:8,speedLimit:85,points:m190Gates([[-75],[-250,{minSpeed:55,maxSpeed:80}],[-500,{minSpeed:55,maxSpeed:80}],[-760,{minSpeed:55,maxSpeed:80}],[-980]])},
+ {id:'m190-precision',name:'Плавная остановка',map:15,type:'stop',desc:'У первых ворот набери ход, затем плавно остановись в последней зоне.',gold:32,silver:45,bronze:65,limit:85,maxDamage:4,points:m190Gates([[-65],[-145,{minSpeed:35}],[-240],[-305,{stop:true}]])}
 ];
-if(tracks.length>13&&typeof passMissionRoute==='function'){
- const route=passMissionRoute();
- if(Array.isArray(route)&&route.length>2){
-  const points=route.map(p=>[p.x,p.z,6,{y:p.y}]);
-  missionDefs.push({id:'pass-tour',name:'Северный перевал',map:13,type:'time',desc:'Пройди горный серпантин от первых ворот до финиша, не вылетая с дороги.',gold:155,silver:205,bronze:280,limit:390,maxDamage:26,points});
- }
-}
-if(tracks.length>14&&typeof quarryMissionRoute==='function'){
- const gates=quarryMissionRoute(),line=quarryRoutePoints();
- if(Array.isArray(gates)&&gates.length>=6&&Array.isArray(line)&&line.length>=6){
-  const length=line.slice(1).reduce((sum,q,i)=>sum+hypot(q.x-line[i].x,q.z-line[i].z),0);
-  const gold=Math.ceil(length/13.2+15),silver=Math.ceil(gold*1.40),bronze=Math.ceil(gold*1.95);
-  missionDefs.push({id:'quarry-rally',name:'Грунтовое ралли · Медный карьер',map:14,type:'time',desc:'Пройди круг по грунтовой трассе через все ворота. Съезд с кольца добавляет штраф. Береги шины и машину.',gold,silver,bronze,limit:Math.ceil(bronze*1.45),maxDamage:24,offRoadPenalty:1.2,points:gates.map(q=>[q.x,q.z,6.5,{y:q.y}])});
- }
-}
-// Extra licences and deliveries use the existing physical start and actual road surface.
-missionDefs.push(
- {id:'air-reverse',name:'Парковка задним ходом',map:10,type:'stop',desc:'Проедь до дальней зелёной зоны и полностью остановись. Затем через голубые ворота сдай назад в бокс, не разворачивая машину.',gold:25,silver:40,bronze:61,limit:90,maxDamage:4,points:[[0,67,5,{cue:'Подъедь к дальней зоне'}],[0,16,5,{stop:true}],[0,30,3.8,{reverse:true}],[0,48,3,{stop:true}]]},
- {id:'ice-control',name:'Ледовый экзамен',map:4,type:'stop',desc:'Разгонись до 30 км/ч перед средними воротами. Тормози заранее: удержи машину в зелёной зоне и не задень ледяные блоки.',gold:30,silver:45,bronze:66,limit:92,maxDamage:3,points:[[0,79,2.4],[0,26,2.3,{minSpeed:30}],[0,-20,2.3],[0,-71,3.8,{stop:true}]]},
- {id:'town-clean',name:'Безопасная поездка',map:0,type:'delivery',desc:'Проедь по главной улице с обычным трафиком, не задень другие машины. Не превышай 45 км/ч и остановись у финиша.',gold:38,silver:50,bronze:69,limit:95,maxDamage:1,speedLimit:45,points:[[2.4,45,3.5],[2.4,12,3.5],[2.4,-38,3.5],[2.4,-82,3.5],[2.4,-126,4.2,{stop:true}]]},
- {id:'east-local',name:'Городская развозка',map:12,type:'delivery',desc:'Две остановки по пути, третья на финише. Едь по своей полосе, береги груз. Превышение 50 км/ч стоит времени.',gold:42,silver:62,bronze:86,limit:125,maxDamage:3,speedLimit:50,points:[[3.5,135,4],[3.5,67,3.5,{stop:true,cue:'Первая остановка'}],[3.5,20,4],[3.5,-43,3.5,{stop:true,cue:'Вторая остановка'}],[3.5,-146,4,{stop:true,cue:'Последняя остановка'}]]},
- {id:'highway-steady',name:'Ровный ход · М06',map:9,type:'delivery',desc:'Проезжай жёлтые ворота на скорости 60–80 км/ч. На остальных участках не разгоняйся выше 85 км/ч. Доставь груз без сильных ударов.',gold:75,silver:94,bronze:126,limit:166,maxDamage:4,speedLimit:85,points:[[3.4,50,4.5],[3.4,-170,4.5,{minSpeed:60,maxSpeed:80}],[3.4,-360,4.5,{minSpeed:60,maxSpeed:80}],[3.4,-590,4.5,{minSpeed:60,maxSpeed:80}],[3.4,-820,4.5,{minSpeed:60,maxSpeed:80}],[3.4,-1030,5]]}
-);
-if(tracks.length>13&&typeof passRoadHeight==='function'){
- const points=[305,130,-65,-255,-410,-530].map(z=>{const x=passRoadCenter(z);return [x,z,5.2,{y:passRoadHeight(x,z)}];});
- const z=-633,x=passRoadCenter(z);points.push([x,z,4.3,{y:passRoadHeight(x,z),stop:true}]);
- missionDefs.push({id:'pass-control',name:'Горная лицензия',map:13,type:'stop',desc:'Пройди подъём и извилистые связки, не съезжая с асфальта. На финише остановись в зелёной зоне. Обочина добавляет штраф.',gold:78,silver:110,bronze:153,limit:215,maxDamage:5,speedLimit:75,offRoadPenalty:1.6,points});
-}
-if(tracks.length>14&&typeof quarryPoint==='function'){
- const points=Array.from({length:6},(_,i)=>{const q=quarryPoint((i+1)/6);return [q.x,q.z,i===5?4.5:6.2,{y:q.y,stop:i===5}];});
- missionDefs.push({id:'quarry-clean',name:'Чистый круг · Карьер',map:14,type:'delivery',desc:'Один круг по гравию. Не превышай 60 км/ч, избегай ударов, остановись в зелёной зоне у базы. За съезд начисляется штраф.',gold:108,silver:144,bronze:188,limit:245,maxDamage:3,speedLimit:60,offRoadPenalty:2.2,points});
-}
 const medalNames=['','Бронза','Серебро','Золото'];
 let missionRecords={},missionSelected=missionDefs[0].id,mission=null,missionResult=null,missionMarker=null,missionFilter='all';
 function missionReadRecord(def,rec){
@@ -10771,11 +10761,11 @@ function missionFinish(success,reason){
  mission=null;if(missionMarker)missionMarker.root.visible=false;message(success?'Испытание завершено':'Испытание не пройдено');missionHUD();
 }
 function missionStart(id){
- const d=missionFind(id);if(!d)return false;
+ const d=missionFind(id);if(!d||!publicTrackIds.includes(d.map))return false;
  missionClear();missionSelected=d.id;if(missionFilter!=='all'&&d.type!==missionFilter)missionFilter='all';
- level=d.map;urban=level===0;race=level===1;configure();garage(false);
+ selectPublicTrack(d.map);configure();garage(false);
  // Slow-motion never improves records: runs using it are unranked, and timing follows real simulation speed.
- mission={def:d,index:0,elapsed:0,penalty:0,hold:0,startX:x,startZ:z,startDamage:damage,ranked:!slow&&!serviceEnabled&&astraEnv.mode!=='cycle',startWeather:weather,startSurface:surfaceMode,startDensity:density,startModel:model,warning:'',best:missionRecords[d.id]||null,splits:[],delta:null,deltaUntil:0};
+ mission={def:{...d,points:d.points.map(p=>p.slice())},index:0,elapsed:0,penalty:0,hold:0,startX:x,startZ:z,startDamage:damage,ranked:!slow&&!serviceEnabled&&astraEnv.mode!=='cycle',startWeather:weather,startSurface:surfaceMode,startDensity:density,startModel:model,warning:'',best:missionRecords[d.id]||null,splits:[],delta:null,deltaUntil:0};
  missionPositionMarker();missionHUD();draw();return true;
 }
 function missionSegmentDistance(x0,z0,x1,z1,gx,gz){const dx=x1-x0,dz=z1-z0,l2=dx*dx+dz*dz,t=l2>1e-9?clamp(((gx-x0)*dx+(gz-z0)*dz)/l2,0,1):0;return hypot(gx-x0-t*dx,gz-z0-t*dz);}
@@ -10839,7 +10829,7 @@ const missionBasePaintMenu=paintMenu;paintMenu=function(){missionBasePaintMenu()
 $('missionsTab').onclick=()=>garageTab(3);
 const missionBaseGo=$('go').onclick;$('go').onclick=()=>{if(tab===3){missionStart(missionSelected);audio();}else missionBaseGo();};
 const missionBaseReset=reset;reset=function(){missionClear();missionBaseReset();};
-const missionBaseStep=step;step=function(t){const ox=x,oz=z;missionBaseStep(t);missionTick(t,ox,oz);};
+const missionBaseStep=step;step=function(t){const ox=x,oz=z,origin=endlessOrigin;missionBaseStep(t);missionTick(t,ox,oz+origin-endlessOrigin);};
 const missionBaseDraw=draw;draw=function(forceHud=true){missionHUD();missionBaseDraw(forceHud);};
 $('missionCancel').onclick=()=>{missionClear();draw();};
 $('missionRetry').onclick=()=>{const id=missionResult&&missionResult.id;if(id)missionStart(id);};
@@ -10931,7 +10921,7 @@ function missionMapDraw(g,project,width,overlay=false){
  g.beginPath();g.moveTo(x,z-width);g.lineTo(x+width,z);g.lineTo(x,z+width);g.lineTo(x-width,z);g.closePath();g.fill();g.stroke();g.restore();
 }
 function routeMiniDraw(g){
- if(replay)return;routeRefresh();if(!mission&&(!routeNav.target||!routeNav.path.length&&routeNav.arrived===false))return;
+ if(replay)return;if(level===15){if(mission)missionMapDraw(g,(px,pz)=>[150+(px-x)*3.6,150+(pz-z)*.82],6);return;}routeRefresh();if(!mission&&(!routeNav.target||!routeNav.path.length&&routeNav.arrived===false))return;
  const f=level===0?(x,z)=>[150+x*.4,150+z*.4]:level===11?(x,z)=>[150+x*.33,150+(z+300)*.175]:level===12?(x,z)=>[150+x*.46,150+z*.66]:level===9?(x,q)=>[150+x*5,150+(q-z)*.85]:level===13&&typeof passMapProjection==='function'?(x,z)=>{const p=passMapProjection(x,z);return [p.x,p.z];}:level===14&&typeof quarryMapProjection==='function'?(x,z)=>{const p=quarryMapProjection(x,z);return [p.x,p.z];}:null;
  if(!f)return;g.save();routePathDraw(g,f,5);missionMapDraw(g,f,7);g.restore();
 }
@@ -11184,7 +11174,7 @@ const thermalBaseHud=updateRunningGearHud;
 updateRunningGearHud=function(){thermalBaseHud();thermalGauge();};
 
 
-urban=false;race=false;level=11;density=1;model=21;tab=0;pageNo=2;
+selectPublicTrack(publicTrackIds[0]);density=1;model=21;tab=0;pageNo=2;
 configure();if(startupMode!=='hd')setPerformance(startupMode,false,false);garage(true);
 
 const frameMeterNode=$('liveFrameRate');let frameMeterStart=null,frameMeterCount=0;

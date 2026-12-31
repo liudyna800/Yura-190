@@ -7,10 +7,10 @@ check('All chassis have full parking rack travel and physical speed limit, indep
  const L=chassisWheelbase(s);for(const speed of [0,2.78,5.56,13.89,27.78,38]){
  const angle=chassisSteeringAngle(s,speed,1,1),ramp=Array.from({length:101},(_,n)=>chassisSteeringAngle(s,speed,1,n/100));
  result.push({i,L,speed,angle,ramp,opposite:chassisSteeringAngle(s,speed,1,-1),neutral:chassisSteeringAngle(s,speed,1,0),ay:speed*speed*Math.tan(angle)/L,heavy:!!s.heavy});}}return result})()`);
- for(const r of out){assert.ok(Number.isFinite(r.angle)&&r.angle>0&&r.angle<=.70);assert.ok(Math.abs(r.angle+r.opposite)<1e-10&&r.neutral===0);if(r.speed<=2.78)assert.ok(r.angle>=.55&&r.angle<=.70);assert.ok(r.ay<=(r.heavy?4.5:7.65));
-   for(let n=1;n<r.ramp.length;n++)assert.ok(r.ramp[n]>r.ramp[n-1]&&r.ramp[n]-r.ramp[n-1]<r.angle*.025);
-   if(r.speed===13.89)assert.ok(r.ramp[35]/r.angle>.40&&r.ramp[35]/r.angle<.55,'mid-travel should be useful but not full lock');
-   if(r.speed>=27.78)assert.ok(r.ramp[5]/r.angle<.065,'tiny adjustments should remain gentle at speed');}
+ for(const r of out){assert.ok(Number.isFinite(r.angle)&&r.angle>0&&r.angle<=.70);assert.ok(Math.abs(r.angle+r.opposite)<1e-10&&r.neutral===0);if(r.speed<=2.78)assert.ok(r.angle>=.55&&r.angle<=.70);assert.ok(r.ay<=(r.heavy?4.7:8.05));
+   for(let n=1;n<r.ramp.length;n++)assert.ok(r.ramp[n]>r.ramp[n-1]&&r.ramp[n]-r.ramp[n-1]<r.angle*.031);
+   if(r.speed<=5.56)assert.ok(r.ramp[25]/r.angle<.22,'parking rack must be progressive near centre');
+   if(r.speed>=27.78){assert.ok(r.ramp[10]/r.angle>.24&&r.ramp[10]/r.angle<.30,'small highway corrections should be usable');assert.ok(r.ramp[25]/r.angle>.55&&r.ramp[25]/r.angle<.61,'a quarter of the rack should be a genuine lane correction');assert.ok(r.ramp[5]/r.angle<.15,'small highway movement remains bounded');}}
  for(let m=0;m<24;m++){const l=out.filter(r=>r.i===m);for(let n=1;n<l.length;n++)assert.ok(l[n].angle<=l[n-1].angle+1e-9);}
  const solaris=out.find(r=>r.i===21&&r.speed===5.56);assert.ok(solaris.angle>.50,'20 km/h city turn must not lose half its rack travel');
  return {models:24,samples:out.length,rampSamples:out.length*101,solaris20deg:solaris.angle*180/Math.PI,solaris100deg:out.find(r=>r.i===21&&r.speed===27.78).angle*180/Math.PI};
@@ -18,7 +18,7 @@ check('All chassis have full parking rack travel and physical speed limit, indep
 check('Touch steering responds quickly at urban speed, centers and reverses symmetrically',()=>{
  const rows=[];for(const id of [0,14,21,22,23])for(const sign of [-1,1]){
   run(`model=${id};level=2;urban=race=false;density=0;configure();garage(false);reset();v=5.56;u=yaw=steer=0;keys.KeyW=true;keys.${sign>0?'KeyD':'KeyA'}=true;`);
-  run('for(let i=0;i<12;i++)step(1/60)');const a=read('[steer,yaw,v,damage]');assert.ok(a[0]*sign>.25&&a[1]*sign>.02&&a[3]===0,JSON.stringify({id,sign,a}));run('clearInput();for(let i=0;i<38;i++)step(1/60)');
+  run('for(let i=0;i<12;i++)step(1/60)');const a=read('[steer,yaw,v,damage]');assert.ok(a[0]*sign>.17&&a[0]*sign<.43&&a[1]*sign>.015&&a[3]===0,JSON.stringify({id,sign,a}));run('clearInput();for(let i=0;i<38;i++)step(1/60)');
   const center=run('steer');assert.ok(Math.abs(center)<.03);rows.push({id,sign,rack:a[0],yaw:a[1],center});
  }
  return {cases:rows.length,solaris:rows.filter(q=>q.id===21)};

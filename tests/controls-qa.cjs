@@ -188,17 +188,17 @@ check('minimal menu tabs, car pagination, map selection and settings remain func
  click('carsTab');assert.equal(run('tab'),0);assert.ok(!get('choices').hidden&&get('maps').hidden&&get('settingsPane').hidden);
  assert.equal(get('choices').children.length,24);assert.equal(get('choices').children.filter(x=>!x.hidden).length,6);
  click('prev');assert.equal(get('choices').children.filter(x=>!x.hidden).length,9);const c=get('choices').children.find(x=>!x.hidden);c.click();assert.ok(run('model')>=9&&run('model')<18);
- click('mapsTab');assert.equal(run('tab'),1);assert.ok(!get('maps').hidden&&get('choices').hidden&&get('settingsPane').hidden);assert.equal(get('maps').children.length,15);get('maps').children[11].click();assert.equal(run('level'),11);
- click('settingsTab');assert.equal(run('tab'),2);assert.ok(!get('settingsPane').hidden&&get('maps').hidden&&get('choices').hidden);assert.ok(!get('trafficRow').hidden&&!get('pedMenu').hidden);
+ click('mapsTab');assert.equal(run('tab'),1);assert.ok(!get('maps').hidden&&get('choices').hidden&&get('settingsPane').hidden);assert.equal(get('maps').children.length,1);get('maps').children[0].click();assert.equal(run('level'),15);
+ click('settingsTab');assert.equal(run('tab'),2);assert.ok(!get('settingsPane').hidden&&get('maps').hidden&&get('choices').hidden);assert.ok(!get('trafficRow').hidden&&get('pedMenu').hidden);
  click('qWeak');assert.ok(run('weakMode'));click('qHigh');assert.ok(run('highQuality'));
  document.querySelectorAll('[data-weather]').find(e=>e.dataset.weather==='2').click();assert.equal(run('weather'),2);
  document.querySelectorAll('[data-surface]').find(e=>e.dataset.surface==='ice').click();assert.equal(run('surfaceMode'),'ice');
  click('dummyNo');assert.ok(!run('dummiesEnabled'));click('dummyYes');assert.ok(run('dummiesEnabled'));
- const ped=run('streetPedEnabled');click('pedToggle');assert.equal(run('streetPedEnabled'),!ped);click('pedToggle');assert.equal(run('streetPedEnabled'),ped);
+ assert.ok(get('pedMenu').hidden,'pedestrians are unavailable on M-190');
  const steerModeMenu=get('steerModeMenu');steerModeMenu.value='arrows';steerModeMenu.dispatchEvent(event('change'));assert.equal(run('steeringMode'),'arrows');assert.equal(get('steerMode').value,'arrows');
  steerModeMenu.value='wheel';steerModeMenu.dispatchEvent(event('change'));assert.equal(run('steeringMode'),'wheel');
  assert.ok(get('density').children.length>=2);get('density').children[0].click();assert.equal(run('density'),0);get('density').children[1].click();assert.equal(run('density'),1);assert.equal(run('trafficCap(level,density)'),4);
- click('go');assert.ok(!run('menu')&&get('panel').hidden);return {cars:24,maps:15,settings:9};
+ click('go');assert.ok(!run('menu')&&get('panel').hidden);return {cars:24,maps:1,settings:9};
 });
 check('compact HUD retains telemetry and all top-button actions',()=>{
  start();const hud=document.querySelector('aside');

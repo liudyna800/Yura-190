@@ -31,11 +31,11 @@ if(process.env.PERF){
  console.log('PERF',JSON.stringify(out));process.exit(0);
 }
 if(process.env.AUTO_WEAK){assert.ok(run("qualityMode==='weak'&&C.far===180"));console.log('automatic weak startup PASS');}
-assert.equal(run('density'),1);assert.equal(run('ukFleet.filter(o=>o.p.visible).length'),4);console.log('default traffic: 4 PASS');
+assert.equal(run('density'),1);assert.equal(run('level'),15);assert.equal(run('highwayTraffic.filter(o=>o.p.visible&&o.p.parent===endlessRoot).length'),4);console.log('default traffic: 4 PASS');
 console.log('initialized',run('[level,model,cars.length,tracks.length,menu]'));
 let errors=[];
 for(let l=0;l<run("tracks.length");l++){try{run(`level=${l};urban=level===0;race=level===1;model=21;configure();garage(false);keys.KeyW=1;for(let i=0;i<100;i++)step(1/120);if(![x,y,z,v,u,rpm].every(Number.isFinite))throw Error("nonfinite");draw();`);console.log('map',l,'ok',run('[x,z,v]'));}catch(e){errors.push('map '+l+' '+e.stack);}}
-for(let m=0;m<24;m++){try{run(`model=${m};level=11;urban=race=false;configure();garage(false);keys.KeyW=1;for(let i=0;i<20;i++)step(1/120);if(![x,y,z,v,u,rpm].every(Number.isFinite))throw Error("nonfinite");draw();`);}catch(e){errors.push('model '+m+' '+e.stack);}}
+for(let m=0;m<24;m++){try{run(`model=${m};level=15;urban=race=false;configure();garage(false);keys.KeyW=1;for(let i=0;i<20;i++)step(1/120);if(![x,y,z,v,u,rpm].every(Number.isFinite))throw Error("nonfinite");draw();`);}catch(e){errors.push('model '+m+' '+e.stack);}}
 console.log('model checks',24-errors.filter(x=>x.startsWith('model')).length,'/24');
 for(let m of [21,22,23]){try{
   const passed=run(`model=${m};level=2;urban=race=false;configure();garage(false);v=15;hit(14,0,1);for(let i=0;i<30;i++)step(1/120);let damaged=damage>0&&[x,y,z,v,u,damage].every(Number.isFinite);reset();damaged&&damage===0&&impactCount===0&&!replay`);

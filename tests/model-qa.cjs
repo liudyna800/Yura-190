@@ -43,7 +43,7 @@ function geometryAudit(expr){return JSON.parse(run(`JSON.stringify((()=>{
  });
  stats.materials=materials.size;return stats;
 })())`));}
-check('default 4 traffic cars and default Solaris',()=>{assert.equal(run('model'),21);assert.equal(run('density'),1);assert.equal(run('ukFleet.filter(o=>o.p.visible&&o.p.parent===ukCity).length'),4);assert.equal(run('cars.length'),24);if(!baseline)assert.equal(run('tracks.length'),16);});
+check('default 4 traffic cars and default Solaris',()=>{assert.equal(run('model'),21);assert.equal(run('density'),1);assert.equal(run(baseline?'ukFleet.filter(o=>o.p.visible&&o.p.parent===ukCity).length':'highwayTraffic.filter(o=>o.p.visible&&o.p.parent===endlessRoot).length'),4);assert.equal(run('cars.length'),24);if(!baseline)assert.equal(run('tracks.length'),16);});
 check('Solaris exterior indexed geometry and normals',()=>{
  config();let a=geometryAudit('solaris');assert.ok(a.meshes>4);assert.equal(a.invalid,0);assert.ok(a.triangles>200);assert.ok(a.triangles<=55000,'Exterior cost exceeded 55k triangles');assert.ok(a.zeroNormals<=Math.ceil(a.verts*.12),'Too many zero normals');assert.ok(a.degenerate<=Math.ceil(a.triangles*.15),'Too many degenerate triangles');if(!baseline)assert.ok(a.indexed>0&&a.cuboids===0,'New exterior contains visible unrounded cuboids');return a;
 });
