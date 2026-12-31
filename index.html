@@ -1506,7 +1506,7 @@ function aiDriverPlan(map,o,poses,top,stop=Infinity){
   let dx=b.x-own.x,dz=b.z-own.z,along=dx*fx+dz*fz,lateral=dx*sx+dz*sz;
   // Compare road-relative positions on a bend: neither the oncoming lane nor
   // a leader that has already rounded a curve is a perpendicular approach.
-  if(map===15){along=dz/fz;lateral=(dx-endlessCenter(endlessOrigin+b.z)+endlessCenter(endlessOrigin+own.z))*abs(fz);}
+  if(map===15){along=dz/fz;lateral=endlessCrossTrack(b.x,b.z)-endlessCrossTrack(own.x,own.z);}
   if(along<-.3||along>max(100,speed*4+25)||abs(lateral)>55)continue;
   const bc=cos(b.rot),bs=sin(b.rot);
   const extentLong=b.w*abs(bc*fx-bs*fz)+b.l*abs(bs*fx+bc*fz);
@@ -1669,7 +1669,10 @@ function hud(){
  for(let service of passServices){let q=passMapProjection(passRoadCenter(service.z)+service.side*19,service.z);g.fillStyle='#f2ca7b';g.fillRect(q.x-3,q.z-3,6,6);}
  $('timing').textContent='Перевал · '+Math.round(clamp((passZ1-z)/(passZ1-passZ0),0,1)*100)+'% · высота '+Math.round(passRoadHeight(x,z))+' м';
  }else if(level===15){
- const sx=q=>150+(q-x)*3.6,sz=q=>150+(q-z)*.82;mx=mz=150;g.strokeStyle='#607080';g.lineWidth=54;g.beginPath();for(let dz=-192;dz<=192;dz+=8){let pz=z+dz;dz===-192?g.moveTo(sx(endlessCenter(endlessOrigin+pz)),sz(pz)):g.lineTo(sx(endlessCenter(endlessOrigin+pz)),sz(pz));}g.stroke();g.strokeStyle='#d0d4d8';g.lineWidth=2;g.setLineDash([12,10]);g.stroke();g.setLineDash([]);let trafficNow=typeof endlessTrafficList==='function'?endlessTrafficList():typeof endlessFleet!=='undefined'?endlessFleet:highwayTraffic;for(let o of trafficNow||[]){if(o.p.visible){g.fillStyle=o.broken?'#ff6047':'#d6ecf5';g.fillRect(sx(o.p.position.x)-3,sz(o.p.position.z)-4,6,8);}}$('timing').textContent='М-190 · '+(endlessDistance()/1000).toFixed(2)+' км · Бесконечная';
+ const sx=q=>150+(q-x)*3.6,sz=q=>150+(q-z)*.82;mx=mz=150;g.fillStyle='#607080';g.beginPath();
+ for(let dz=-192;dz<=192;dz+=8){const pz=z+dz,px=sx(endlessStripX(endlessOrigin+pz,-endlessAsphaltHalf));if(dz===-192)g.moveTo(px,sz(pz));else g.lineTo(px,sz(pz));}
+ for(let dz=192;dz>=-192;dz-=8){const pz=z+dz;g.lineTo(sx(endlessStripX(endlessOrigin+pz,endlessAsphaltHalf)),sz(pz));}g.closePath();g.fill();
+ g.beginPath();for(let dz=-192;dz<=192;dz+=8){const pz=z+dz,px=sx(endlessStripX(endlessOrigin+pz,0));if(dz===-192)g.moveTo(px,sz(pz));else g.lineTo(px,sz(pz));}g.strokeStyle='#d0d4d8';g.lineWidth=2;g.setLineDash([12,10]);g.stroke();g.setLineDash([]);let trafficNow=typeof endlessTrafficList==='function'?endlessTrafficList():typeof endlessFleet!=='undefined'?endlessFleet:highwayTraffic;for(let o of trafficNow||[]){if(o.p.visible){g.fillStyle=o.broken?'#ff6047':'#d6ecf5';g.fillRect(sx(o.p.position.x)-3,sz(o.p.position.z)-4,6,8);}}$('timing').textContent='М-190 · '+(endlessDistance()/1000).toFixed(2)+' км · Бесконечная';
  }else if(level===14){
  const p=quarryMapProjection(x,z);mx=p.x;mz=p.z;quarryMini(g);
  $('timing').textContent='Медный карьер · сектор '+(1+Math.floor(quarrySector(x,z)/(quarryN/4)))+'/4 · '+Math.round(quarryRoadHeight(x,z))+' м';
@@ -1926,10 +1929,9 @@ function highwayTick(t){
 // Positions stay in the same local origin as the player's rig and camera.
 const endlessTrafficWork=[];
 function endlessTrafficSlope(localZ){
- const az=endlessOrigin+localZ;
- return (endlessCenter(az+1)-endlessCenter(az-1))*.5;
+ return endlessCenterSlope(endlessOrigin+localZ);
 }
-function endlessTrafficLane(o,localZ){return endlessCenter(endlessOrigin+localZ)-o.dir*3.4;}
+function endlessTrafficLane(o,localZ){return endlessStripX(endlessOrigin+localZ,-o.dir*endlessLaneWidth*.5);}
 function endlessTrafficPose(o,localZ,drive){
  const s=endlessTrafficSlope(localZ),q=o.p.position,lane=endlessTrafficLane(o,localZ);
  q.set(lane,.012,localZ);
@@ -2976,6 +2978,17 @@ function endlessCurveKnot(i){
  return (endlessHash(i,91231877)/4294967296-.5)*116;
 }
 function endlessCenter(az){let n=Math.floor(az/384),t=(az-n*384)/384;let f=t*t*t*(t*(t*6-15)+10),a=endlessCurveKnot(n);return a+(endlessCurveKnot(n+1)-a)*f;}
+function endlessCenterSlope(az){const i=Math.floor(az/384),t=(az-i*384)/384,u=t*(1-t);return (endlessCurveKnot(i+1)-endlessCurveKnot(i))*(30/384)*u*u;}
+function endlessTransverseScale(az){return Math.hypot(1,endlessCenterSlope(az));}
+// Road rows sample the same centre and width in the renderer, traffic and tire contact.
+// Intersection with a constant-Z slice stretches its X span by sec(heading) on a curve.
+function endlessStripRow(az){
+ const row=Math.floor(az/8),slot=row&127;let p=endlessSurfaceRows[slot];
+ if(!p||p.row!==row){const z0=row*8,c=endlessCenter(z0),m=endlessTransverseScale(z0);
+  p=endlessSurfaceRows[slot]={row,z0,c,dc:endlessCenter(z0+8)-c,m,dm:endlessTransverseScale(z0+8)-m};}
+ return p;
+}
+function endlessStripX(az,offset){const p=endlessStripRow(az),t=(az-p.z0)*.125;return p.c+p.dc*t+(p.m+p.dm*t)*offset;}
 function endlessBiome(i){let b=Math.floor(i/3);return b===-1?0:b===0?1:endlessHash(b,54318929)%4;}
 function endlessSceneryAt(i){
  const seed=endlessHash(i,92117),region=endlessBiome(i),r=endlessRandom(i,238753),trees=[],farms=[],turbines=[],hay=[],pond=[],base=i*256;
@@ -3008,7 +3021,7 @@ function endlessTextureArt(){
   b.fillStyle='#173c39';b.fillRect(x,y,512,256);b.fillStyle='#205950';b.fillRect(x+5,y+5,502,246);
   b.strokeStyle='#e3eee0';b.lineWidth=5;b.strokeRect(x+13,y+13,486,230);
   b.fillStyle='#dce9d9';b.fillRect(x+38,y+35,97,43);b.textBaseline='middle';b.textAlign='center';b.fillStyle='#285044';b.font='bold 25px sans-serif';b.fillText('М-190',x+86,y+58);
-  b.fillStyle='#d7e6ce';b.textAlign='left';b.font='bold 20px sans-serif';b.fillText('АВТОМАГИСТРАЛЬ',x+153,y+58,284);
+  b.fillStyle='#d7e6ce';b.textAlign='left';b.font='bold 20px sans-serif';b.fillText('ЗАГОРОДНОЕ ШОССЕ',x+153,y+58,284);
   b.fillStyle='#f4f4db';b.font='bold 45px sans-serif';b.fillText(endlessProfiles[n].toUpperCase(),x+36,y+142,410);
   b.strokeStyle='#d9e3c3';b.lineWidth=3;b.beginPath();b.moveTo(x+38,y+182);b.lineTo(x+469,y+182);b.stroke();b.fillStyle='#cadbc5';b.font='18px sans-serif';b.fillText('СКВОЗНОЙ ПРОЕЗД',x+39,y+209);
   b.strokeStyle='#eef5dd';b.lineWidth=5;b.beginPath();b.moveTo(x+457,y+221);b.lineTo(x+457,y+197);b.moveTo(x+446,y+208);b.lineTo(x+457,y+196);b.lineTo(x+468,y+208);b.stroke();
@@ -3055,26 +3068,31 @@ function endlessAllocate(){
   endlessSlots.push({id:NaN,root:r,decor,ground:endlessMakeSurface(1264,a.soil,'Обочина, луга и разметка',r),road:endlessMakeSurface(32,a.road,'Сплошной асфальт',r),face:endlessMakeSurface(2,a.face,'Дорожные указатели',decor),props,obs:[],rotors:[]});
  }
 }
-const endlessFieldBands=[-600,-200,-146,-113,-82,-67,-52,-37,-24,-15,-10.7,-9.15,-7.5,7.5,9.15,10.7,15,24,37,52,67,82,113,146,200,600];
+// M-190 dimensions in metres, measured perpendicular to the road rather than along world X.
+const endlessLaneWidth=3.50,endlessPavedMargin=.50,endlessAsphaltHalf=endlessLaneWidth+endlessPavedMargin;
+const endlessGravelEdge=endlessAsphaltHalf+1.25,endlessVergeEdge=endlessGravelEdge+1.40;
+const endlessFieldBands=[-600,-200,-146,-113,-82,-67,-52,-37,-24,-12,-endlessVergeEdge,-endlessGravelEdge,-endlessAsphaltHalf,endlessAsphaltHalf,endlessGravelEdge,endlessVergeEdge,12,24,37,52,67,82,113,146,200,600];
 const endlessSoilPal=[
  [0x8c985d,0x98a368,0xabaa68,0x879157],[0x788952,0x88965a,0x92a060,0x76834c],
  [0xaea263,0xc1ab66,0x9da061,0xaa9d60],[0xc0a65d,0xd1b66a,0xa4a05e,0xb59b57]
 ];
 function endlessBandColor(az,j,q){
- q=Math.abs(q);if(q<9.15)return endlessColor(0xb1a891);if(q<10.7)return endlessColor(0x979164);if(q<15)return endlessColor(0xa0aa64);if(q<24)return endlessColor(0x8f9b58);
+ q=Math.abs(q);if(q<endlessGravelEdge)return endlessColor(0xb1a891);if(q<endlessVergeEdge)return endlessColor(0x979164);if(q<12)return endlessColor(0xa0aa64);if(q<24)return endlessColor(0x8f9b58);
  const i=Math.floor(az/256),t=az/256-i,me=endlessBiome(i),next=endlessBiome(i+1);
  const a=endlessSoilPal[me][endlessHash(j,773)%4],b=endlessSoilPal[next][endlessHash(j,773)%4];
  return endlessArt.collar.copy(endlessColor(a)).lerp(endlessColor(b),t*t*(3-2*t));
 }
 function endlessFillGround(s,i){
- const az=i*256,band=endlessFieldBands;
+ const az=i*256,band=endlessFieldBands,frames=[];
+ // Cache by integer station within this regenerated chunk, not per vertex.
+ function frame(z){if(frames[z])return frames[z];const p=endlessStripRow(az+z),t=(az+z-p.z0)*.125;return frames[z]=[p.c+p.dc*t,p.m+p.dm*t];}
  function batch(m){
   const g=m.geometry,p=g.attributes.position,uv=g.attributes.uv,co=g.attributes.color;let n=0;
   function q(z0,z1,l,r,y,col0,col1,road=false){
    if(n>=g.userData.capacity)throw Error('Endless highway geometry capacity');
-   let w=n++*4,c0=endlessCenter(az+z0),c1=endlessCenter(az+z1);
-   p.setXYZ(w,c0+l,y,z0);p.setXYZ(w+1,c0+r,y,z0);p.setXYZ(w+2,c1+l,y,z1);p.setXYZ(w+3,c1+r,y,z1);
-   if(road){uv.setXY(w,0,z0/192);uv.setXY(w+1,15/128,z0/192);uv.setXY(w+2,0,z1/192);uv.setXY(w+3,15/128,z1/192);}
+   let w=n++*4,[c0,m0]=frame(z0),[c1,m1]=frame(z1);
+   p.setXYZ(w,c0+l*m0,y,z0);p.setXYZ(w+1,c0+r*m0,y,z0);p.setXYZ(w+2,c1+l*m1,y,z1);p.setXYZ(w+3,c1+r*m1,y,z1);
+   if(road){uv.setXY(w,0,z0/192);uv.setXY(w+1,endlessAsphaltHalf*2/128,z0/192);uv.setXY(w+2,0,z1/192);uv.setXY(w+3,endlessAsphaltHalf*2/128,z1/192);}
    else{uv.setXY(w,(c0+l)/8,z0/8);uv.setXY(w+1,(c0+r)/8,z0/8);uv.setXY(w+2,(c1+l)/8,z1/8);uv.setXY(w+3,(c1+r)/8,z1/8);
     co.setXYZ(w,col0.r,col0.g,col0.b);co.setXYZ(w+1,col0.r,col0.g,col0.b);co.setXYZ(w+2,col1.r,col1.g,col1.b);co.setXYZ(w+3,col1.r,col1.g,col1.b);}
   }
@@ -3084,16 +3102,16 @@ function endlessFillGround(s,i){
  }
  const road=batch(s.road),land=batch(s.ground),paint=endlessColor(0xf2f0d5);
  for(let row=0;row<32;row++){let z=row*8;
-  road.q(z,z+8,-7.5,7.5,.012,null,null,true);
+  road.q(z,z+8,-endlessAsphaltHalf,endlessAsphaltHalf,.012,null,null,true);
   for(let j=0;j<band.length-1;j++){
-   const l=band[j],r=band[j+1],mid=(l+r)/2;if(l===-7.5)continue;
+   const l=band[j],r=band[j+1],mid=(l+r)/2;if(l===-endlessAsphaltHalf)continue;
    const col0=endlessBandColor(az+z,j,mid);const cr=col0.r,cg=col0.g,cb=col0.b;
    const c1=endlessBandColor(az+z+8,j,mid),scratch=endlessArt.color;scratch.setRGB(cr,cg,cb);
-   land.q(z,z+8,l,r,Math.abs(mid)<9.15?.006:0,scratch,c1);
+   land.q(z,z+8,l,r,Math.abs(mid)<endlessGravelEdge?.006:0,scratch,c1);
   }
   // Continuous edgelines, globally phased centre paint and honest granular shoulders.
-  land.q(z,z+8,-7.04,-6.87,.031,paint,paint);land.q(z,z+8,6.87,7.04,.031,paint,paint);
-  if(!(row&1))land.q(z+1,z+7,-.09,.09,.031,paint,paint);
+  for(const side of [-1,1]){const edge=side*endlessLaneWidth;land.q(z,z+8,edge-.06,edge+.06,.031,paint,paint);}
+  if(!(row&1))land.q(z+1,z+7,-.06,.06,.031,paint,paint);
  }
  road.end();land.end();
 }
@@ -3109,7 +3127,7 @@ function endlessProps(s,data){
  }
  // Flexible reflector posts, set clear of both asphalt and gravel. Each has a black cap and two contrasting reflectors.
  for(let j=0;j<8;j++)for(const side of [-1,1]){
-  const z=15.5+j*32,x=endlessCenter(abs+z)+side*10.04,rot=Math.atan((endlessCenter(abs+z+1)-endlessCenter(abs+z-1))*.5);
+  const z=15.5+j*32,x=endlessStripX(abs+z,side*(endlessGravelEdge+.50)),rot=Math.atan((endlessCenter(abs+z+1)-endlessCenter(abs+z-1))*.5);
   place('box',x,.47,z,.145,.94,.115,0xe4e3cf,rot);place('box',x,.72,z,.155,.20,.123,0x2c353c,rot);
   place('box',x+.067*Math.sin(rot)*side,.73,z+.067*Math.cos(rot)*side,.090,.099,.022,side>0?0xf2b45f:0xe9ddc4,rot);
  }
@@ -3146,7 +3164,7 @@ function endlessProps(s,data){
  for(const o of data.pond){place('round',o.x,-.018,o.z,o.w,.034,o.d,0x7c9c89,o.x*.008);}
  const faces=s.face.geometry,fp=faces.attributes.position,fu=faces.attributes.uv;let nf=0;
  if(data.sign){for(const side of [-1,1]){
-  const z=(data.id===-1?199:132)+side*4,x=endlessCenter(abs+z)+side*14.5,t=Math.atan((endlessCenter(abs+z+1)-endlessCenter(abs+z-1))*.5)+(side<0?Math.PI:0),co=Math.cos(t),si=Math.sin(t),w=5.4,h=2.15,y=3.55;
+  const z=(data.id===-1?199:132)+side*4,x=endlessStripX(abs+z,side*(endlessGravelEdge+4.0)),t=Math.atan((endlessCenter(abs+z+1)-endlessCenter(abs+z-1))*.5)+(side<0?Math.PI:0),co=Math.cos(t),si=Math.sin(t),w=5.4,h=2.15,y=3.55;
   for(const ox of [-1.92,1.92]){let px=x+co*ox,pz=z-si*ox;place('tube',px,1.73,pz,.16,3.46,.16,0x8f9c94);coll(px,pz,.16,.16,3.46,0,'sign-post');}
   place('box',x,y,z,w+.05,h+.05,.13,0x536665,t);
   const x1=(data.region%2)*.5+.002,x2=(data.region%2+1)*.5-.002,y1=1-((data.region>>1)+1)*.5+.002,y2=1-(data.region>>1)*.5-.002;
@@ -3824,20 +3842,17 @@ function weatherFrame(dt){
 // Absolute road coordinate = endlessOrigin + local z; distance is the existing,
 // independently accumulated live/replay odometer, including reversing or turning.
 let endlessOrigin=0,endlessRebaseCount=0,endlessPhysicsCell=NaN;
-const endlessRebaseStride=4096,endlessSurfaceRows=new Array(16);
+const endlessRebaseStride=4096,endlessSurfaceRows=new Array(128);
 function endlessDistance(){return trip;}
 // Tire contact samples the actual, linearly triangulated eight-metre strips,
 // including the gravel lip and the lower foundation away from the highway.
 // The four/six tire patches repeatedly visit the same pair of samples.
 function endlessCrossTrack(px,localZ){
- const absZ=endlessOrigin+localZ,row=Math.floor(absZ/8),slot=row&15;
- let p=endlessSurfaceRows[slot];
- if(!p||p.row!==row){const z0=row*8,c=endlessCenter(z0);
-  p=endlessSurfaceRows[slot]={row,c,delta:endlessCenter(z0+8)-c};}
- return px-(p.c+p.delta*((absZ-row*8)*.125));
+ const az=endlessOrigin+localZ,p=endlessStripRow(az),t=(az-p.z0)*.125;
+ return (px-p.c-p.dc*t)/(p.m+p.dm*t);
 }
 function endlessGround(px,localZ){
- const d=Math.abs(endlessCrossTrack(px,localZ));return d<=7.5?.012:d<=9.15?.006:d<=600?0:-.09;
+ const d=Math.abs(endlessCrossTrack(px,localZ));return d<=endlessAsphaltHalf?.012:d<=endlessGravelEdge?.006:d<=600?0:-.09;
 }
 function endlessUpdate(px,pz,cameraPos=null){
  if(level!==15)return;
@@ -3846,7 +3861,7 @@ function endlessUpdate(px,pz,cameraPos=null){
 }
 function endlessReset(){
  endlessOrigin=0;endlessRebaseCount=0;endlessPhysicsCell=NaN;
- z=0;x=endlessCenter(0)+3.4;y=endlessGround(x,z);
+ z=0;x=endlessStripX(0,endlessLaneWidth*.5);y=endlessGround(x,z);
  a=follow=-Math.atan2(endlessCenter(1)-endlessCenter(-1),2);
  endlessUpdate(x,z,null);
  endlessTrafficReset();
@@ -4015,13 +4030,27 @@ function updateStreetTrafficFloor(){
 // Forces are divided by vehicle mass (m/s²); distances in metres, angles radians.
 function chassisWheelbase(s){return s.wheelbase||2.92*s.length;}
 function chassisFrontShare(s){return s.heavy==='bus'?.43:s.heavy==='truck'?.40:s.split>=.82?.60:s.split<=.18?.49:.54;}
+function chassisRackLock(s){
+ // Virtual centre wheel; the actual left/right road wheels use Ackermann geometry.
+ // Large-wheel off-road cars and low sports bodies have less wheel-well clearance.
+ return s.heavy==='bus'?.665:s.heavy==='truck'?.655:s.height<.9?.595:
+        s.r>.46?.615:s.length>1.16?.63:.64;
+}
 function chassisSteeringAngle(s,speed,grip,command){
- const wheelbase=chassisWheelbase(s),lock=s.heavy?.58:.57;
- // Match accessible keyboard/wheel range to a nearly constant lateral acceleration at speed.
- // Full lock remains available during parking, high speed full input is deliberately limited.
- const ay=(s.heavy?4.15:7.10)*clamp(Math.sqrt(grip),.56,1.12);
- const limit=min(lock,Math.atan(wheelbase*ay/max(.01,speed*speed)));
- return clamp(command,-1,1)*limit;
+ const L=chassisWheelbase(s),lock=chassisRackLock(s),p=clamp(abs(command),0,1);
+ if(!p)return 0;
+ // Steering assistance allocates a curvature budget, not extra tyre force or yaw.
+ // The equivalent full-lock axle angle remains bounded by both rack travel and
+ // a cautious manoeuvre envelope. Actual forces still come from the two tyres.
+ const fast=clamp((speed-14)/16,0,1),high=fast*fast*(3-2*fast);
+ const budget=(s.heavy?4.45-.20*high:7.58-.18*high)*clamp(Math.sqrt(grip),.54,1.1);
+ const cap=min(lock,Math.atan(L*budget/max(.01,speed*speed)));
+ // Linear multiplication by cap used to shrink an ordinary thumb movement as
+ // much as a held full-lock command. Give mid-travel more usable curvature;
+ // keep the centre precise, the endpoints untouched, and a monotone response.
+ const near=clamp(p/.24,0,1),blend=near*near*(3-2*near);
+ const gain=(1-cap/lock)*(.85-.44*high)*blend;
+ return sign(command)*cap*(p+gain*p*(1-p));
 }
 function patchSlipAngle(lateral,rolling){return Math.atan2(-lateral,Math.sqrt(rolling*rolling+7.29));}
 function relaxPatch(previous,target,rolling,s,dt,front){
@@ -4095,7 +4124,7 @@ function step(t){
  if(level===15){
   endlessRebase();
   if(Math.floor((endlessOrigin+z)/64)!==endlessPhysicsCell)endlessUpdate(x,z,null);
-  off=Math.abs(endlessCrossTrack(x,z))>7.5;
+  off=Math.abs(endlessCrossTrack(x,z))>endlessAsphaltHalf;
  }else if(level===13)off=passOffRoad(x,z);else if(level===14)off=quarryOffRoad(x,z);
  if(splitDone){debris(t);tickGlass(t);tickTrailer(t);v=u=gas=0;rpm=0;if(splitFocus){x=mix(x,splitFocus.p.position.x,t*4);z=mix(z,splitFocus.p.position.z,t*4);y=max(0,splitFocus.p.position.y-.65);}if(level===9)highwayTick(t);else if(level===15)endlessTrafficTick(t);else if(level===11)ukTick(t);else if(level===12)eastTick(t);else if(urban)traffic(t);$('note').textContent='КУЗОВ РАЗОРВАН · R — восстановить';return;}
  dummyImpulse*=Math.exp(-t*5);for(let d of dummyRigs){d.torso.rotation.x=-dummyImpulse*.48+pitch*.18;d.head.rotation.x=-dummyImpulse*.26;d.torso.rotation.z=roll*.5;}
@@ -4290,7 +4319,7 @@ if(!urban&&race!==!!w.race)continue
  
  for(let w of wheels){
  if(w.trailer)continue;
- let angle=(w.steering??w.z<0)?Math.atan(Math.tan(steer)/(1-wheelX(w)*Math.tan(steer)/(spec.wheelbase||2.92*spec.length))):0
+ let angle=(w.steering??w.z<0)?Math.atan(Math.tan(steer)/(1-wheelX(w)*Math.tan(steer)/chassisWheelbase(spec))):0
  w.p.rotation.x=0;w.p.rotation.y=-angle-damagedWheelToe(w);w.p.rotation.z=w.harm*w.s*.34;w.p.position.x=wheelX(w)-w.s*min(.24,w.harm*.12);w.p.position.y=spec.r-min(.13,w.harm*.08);w.p.position.z=w.z*spec.length-sign(w.z)*min(.37,w.harm*.15);
  if(street&&!flipping&&air===0){
   // Rotation X of the car root changes both height and projected patch Z.

@@ -18,7 +18,7 @@ test('Map 15 uses detailed four-car traffic, both directions move, M06 restored'
 `,r=>r.count===4&&r.parents&&r.dist.some(v=>v>20)&&r.dist.some(v=>v< -20)&&r.gap&&r.original===4&&r.restored&&r.z===180);
 test('Replay crosses a real origin shift without resetting live road, car or distance',`
  level=15;model=21;density=0;urban=race=false;configure();garage(false);
- z=-4095.8;x=endlessCenter(z)+3.4;y=endlessGround(x,z);a=follow=-Math.atan2(endlessCenter(z+1)-endlessCenter(z-1),2);
+ z=-4095.8;x=endlessStripX(z,endlessLaneWidth*.5);y=endlessGround(x,z);a=follow=-Math.atan2(endlessCenter(z+1)-endlessCenter(z-1),2);
  v=12;u=yaw=0;car.position.set(x,y+.01,z);car.rotation.set(0,-a,0);resetTrailer();endlessUpdate(x,z,null);draw();capture(true);
  const startAbs=endlessOrigin+z;
  for(let i=0;i<18;i++){step(1/60);simClock+=1/60;draw();capture(true);}
@@ -32,7 +32,7 @@ test('Replay crosses a real origin shift without resetting live road, car or dis
 test('Bounded chunk pool across huge forward/reverse shifts',`
  level=15;model=21;density=0;urban=race=false;configure();garage(false);
  const samples=[];for(const q of [0,-3040,-4095,-8200,24000,-1000000,1000000,0]){
-  endlessOrigin=0;z=q;x=endlessCenter(q)+3.4;endlessRebase();endlessUpdate(x,z,null);
+  endlessOrigin=0;z=q;x=endlessStripX(q,endlessLaneWidth*.5);endlessRebase();endlessUpdate(x,z,null);
   const s=endlessWorldStats();samples.push({q,origin:endlessOrigin,z,ids:s.ids,count:s.chunks,groups:s.groups,instances:s.instances,mid:Math.floor(q/256)});
  }return samples;
 `,r=>r.every(v=>v.count===9&&v.groups===10&&v.ids[4]===v.mid&&Math.abs(v.origin+v.z-v.q)<.00001&&v.instances<8000));

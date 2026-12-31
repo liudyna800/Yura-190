@@ -15,7 +15,7 @@ test('all 24 vehicles: cabin optics and truck hitch across forward/reverse origi
  let tries=0,errors=[],maxGap=0,maxTrailerYaw=0,maxEyeStep=0,maxFovStep=0;level=15;urban=race=false;density=0;
  for(let i=0;i<cars.length;i++){model=i;configure();garage(false);
   for(const dir of [-1,1]){
-   reset();const world=4095.9*dir;z=world;x=endlessCenter(world)+3.4;y=endlessGround(x,z);
+   reset();const world=4095.9*dir;z=world;x=endlessStripX(world,endlessLaneWidth*.5);y=endlessGround(x,z);
    a=follow=(dir>0?Math.PI:0)-Math.atan((endlessCenter(world+1)-endlessCenter(world-1))*.5);
    v=11.5;u=yaw=0;car.position.set(x,y+.01,z);car.rotation.set(0,-a,0);resetTrailer();endlessTrafficReset();
    const oldHeading=trailerHeading;mode=4;step(1/60);draw();const first=C.position.clone(),fov=C.fov,azu=first.z+endlessOrigin,pos=z+endlessOrigin;
@@ -34,13 +34,13 @@ test('signed physical route: steer and throttle continuously, no teleport/air/re
  let n=0,maxErr=0,maxAir=0,maxDamage=0,maxZStep=0,maxLocal=0,offTicks=0,prev=endlessOrigin+z;const original=driveCommands;
  // The robot uses the same steering rack, tires and engine as keyboard/touch,
  // with a look-ahead and curvature feed-forward. It never writes the car pose.
- driveCommands=function(speed){const s=endlessOrigin+z,look=Math.max(14,v*.80),wx=endlessCenter(s-look)+3.4,
+ driveCommands=function(speed){const s=endlessOrigin+z,look=Math.max(14,v*.80),wx=endlessStripX(s-look,endlessLaneWidth*.5),
  yawGoal=Math.atan2(wx-x,look),err=Math.atan2(Math.sin(yawGoal-a),Math.cos(yawGoal-a)),tangent=q=>-Math.atan2(endlessCenter(q+2)-endlessCenter(q-2),4),
  ff=(tangent(s-look)-tangent(s))*speed*speed/(look*7.1);
  return {turn:clamp(ff*.83+err*6.0-yaw*.63,-1,1),hand:false,brake:false,throttle:v<speedTarget?1:v>speedTarget+.8?-.3:0};};
  try{for(n=0;n<target*4+10000&&endlessOrigin+z>-target;n++){step(dt);if(off)offTicks++;const s=endlessOrigin+z;
   maxZStep=Math.max(maxZStep,Math.abs(s-prev));prev=s;maxAir=Math.max(maxAir,air);maxDamage=Math.max(maxDamage,damage);
-  maxErr=Math.max(maxErr,Math.abs(x-endlessCenter(s)-3.4));maxLocal=Math.max(maxLocal,Math.abs(z));
+  maxErr=Math.max(maxErr,Math.abs(endlessCrossTrack(x,z)-endlessLaneWidth*.5));maxLocal=Math.max(maxLocal,Math.abs(z));
   if(n%1200===0)draw();if(!Number.isFinite(s))break;}}
  finally{driveCommands=original;}
  const zDone=endlessOrigin+z,distance=endlessDistance(),rebases=endlessRebaseCount,lastOrigin=endlessOrigin;

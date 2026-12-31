@@ -4,12 +4,16 @@ const {run,read,canvas,pointer}=new Function('require','__dirname','process',h+'
 let pass=0,failed=0;function check(name,fn){try{console.log('PASS',name,JSON.stringify(fn()));pass++;}catch(e){console.error('FAIL',name,e.stack);failed++;}}
 check('All chassis have full parking rack travel and physical speed limit, independent of input direction',()=>{
  const out=read(`(()=>{const result=[];for(const [i,s] of cars.entries()){
- const L=chassisWheelbase(s),lock=s.heavy?.58:.57;for(const speed of [0,2.78,5.56,13.89,27.78,38]){
- const angle=chassisSteeringAngle(s,speed,1,1);
- result.push({i,L,lock,speed,angle,opposite:chassisSteeringAngle(s,speed,1,-1),neutral:chassisSteeringAngle(s,speed,1,0),ay:speed*speed*Math.tan(angle)/L,maxAy:s.heavy?4.15:7.1});}}return result})()`);
- for(const r of out){assert.ok(Number.isFinite(r.angle)&&r.angle>0&&r.angle<=r.lock+1e-9);assert.ok(Math.abs(r.angle+r.opposite)<1e-10&&r.neutral===0);if(r.speed<=2.78)assert.ok(Math.abs(r.angle-r.lock)<1e-10);assert.ok(r.ay<=r.maxAy+1e-6);}
- const solaris=out.find(r=>r.i===21&&r.speed===5.56);assert.ok(solaris.angle>.50,'20 km/h city turn must not lose half its rack travel '+JSON.stringify(solaris));
- return {models:24,samples:out.length,solaris20deg:solaris.angle*180/Math.PI,solaris100deg:out.find(r=>r.i===21&&r.speed===27.78).angle*180/Math.PI};
+ const L=chassisWheelbase(s);for(const speed of [0,2.78,5.56,13.89,27.78,38]){
+ const angle=chassisSteeringAngle(s,speed,1,1),ramp=Array.from({length:101},(_,n)=>chassisSteeringAngle(s,speed,1,n/100));
+ result.push({i,L,speed,angle,ramp,opposite:chassisSteeringAngle(s,speed,1,-1),neutral:chassisSteeringAngle(s,speed,1,0),ay:speed*speed*Math.tan(angle)/L,heavy:!!s.heavy});}}return result})()`);
+ for(const r of out){assert.ok(Number.isFinite(r.angle)&&r.angle>0&&r.angle<=.70);assert.ok(Math.abs(r.angle+r.opposite)<1e-10&&r.neutral===0);if(r.speed<=2.78)assert.ok(r.angle>=.55&&r.angle<=.70);assert.ok(r.ay<=(r.heavy?4.5:7.65));
+   for(let n=1;n<r.ramp.length;n++)assert.ok(r.ramp[n]>r.ramp[n-1]&&r.ramp[n]-r.ramp[n-1]<r.angle*.025);
+   if(r.speed===13.89)assert.ok(r.ramp[35]/r.angle>.40&&r.ramp[35]/r.angle<.55,'mid-travel should be useful but not full lock');
+   if(r.speed>=27.78)assert.ok(r.ramp[5]/r.angle<.065,'tiny adjustments should remain gentle at speed');}
+ for(let m=0;m<24;m++){const l=out.filter(r=>r.i===m);for(let n=1;n<l.length;n++)assert.ok(l[n].angle<=l[n-1].angle+1e-9);}
+ const solaris=out.find(r=>r.i===21&&r.speed===5.56);assert.ok(solaris.angle>.50,'20 km/h city turn must not lose half its rack travel');
+ return {models:24,samples:out.length,rampSamples:out.length*101,solaris20deg:solaris.angle*180/Math.PI,solaris100deg:out.find(r=>r.i===21&&r.speed===27.78).angle*180/Math.PI};
 });
 check('Touch steering responds quickly at urban speed, centers and reverses symmetrically',()=>{
  const rows=[];for(const id of [0,14,21,22,23])for(const sign of [-1,1]){
